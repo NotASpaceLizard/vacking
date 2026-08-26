@@ -105,6 +105,7 @@ conversation, not just the paperwork.
 - PO: preparing for a context compaction, wants the team's documentation verified fully current and then paused. Orchestrator relays this to all three: verify docs reflect real current state (not an idealized version), finish only the in-flight action, stop, confirm back.
 - Developer confirms clean stop — sprint 5 (S8-S12) is actually fully done as above, nothing half-written, S15 correctly untouched (parked for sprint 6).
 - Scrum Master catches its own doc going stale mid-write (Developer's self-verification landed while it was writing "not yet self-verified") and corrects `BACKLOG.md`/`SPRINT_LOG.md` before finalizing, rather than leaving an inaccurate snapshot. Adds a full "Resume Notes" section to `SPRINT_LOG.md` mirroring the earlier incident format. Flags a real gap: nothing has been git-committed since the very first commit, across sprints 3-5.
+- Orchestrator confirms with PO and commits everything since the initial commit (two commits: sprints 3-5 plus a trailing concurrent test-plan edit) — working tree clean, safe restore point in place before compaction.
 
 ## Traceability Highlights
 

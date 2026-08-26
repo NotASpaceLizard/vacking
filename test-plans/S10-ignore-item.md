@@ -68,8 +68,8 @@ checked state by the AC's own wording.
 
 | ID | Covers AC | Steps | Expected |
 |----|-----------|-------|----------|
-| TC10.1 | "Ignore" text button exists per item | Inspect an item row (any provenance) | An "Ignore" text button exists on the row |
-| TC10.2 | Removed from normal view immediately, in place | Click "Ignore" on an item | Its `<li>` is hidden immediately (no reload, no full-list rebuild per the AC's "hides that row in place") |
+| TC10.1 | "Ignore" text button exists per item | Inspect an item row (any provenance) | A `.item-action` button with text "Ignore" exists on the row |
+| TC10.2 | Removed from normal view immediately, in place | Click "Ignore" on an item | Its `<li>` is hidden immediately (`.isHidden() === true`; the node stays in the DOM, `hidden` attribute set, no full-list rebuild) |
 | TC10.3 | Persists via `packing-ignored-items-v1` | Ignore an item, reload | `packing-ignored-items-v1` contains `{listId: {itemId: true}}` for it; item's row still hidden after reload |
 | TC10.4 | Ignoring does not touch checked state (confirmed via S12's AC) | Check an item, ignore it; read `packing-state-v1` directly | Checked-state entry for that item in `packing-state-v1` is byte-identical before and after ignoring — `packing-ignored-items-v1` and `packing-state-v1` are and remain independent |
 | TC10.5 | Works for all three provenances | Ignore one original (PO) item, one temp item (S8), one permanent item (S9) | All three disappear correctly from normal view |
@@ -81,10 +81,10 @@ checked state by the AC's own wording.
 
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC10.1-TC10.8 | Pending — awaiting developer implementation (sprint 5 just kicked off); TC10.5 depends on S8/S9, TC10.4's full round-trip depends on S12 | | | |
+| - | TC10.1-TC10.8 | Pending — plan finalized against developer's self-verified build (2026-08-26), formal Playwright execution not yet run | | | |
 
-**Overall verdict:** Not yet executed — plan drafted from the AC, no build
-exists yet to test against.
+**Overall verdict:** Not yet executed — plan is fully finalized with concrete
+selectors, ready for formal execution next session.
 
 ## Commands run and output
 
