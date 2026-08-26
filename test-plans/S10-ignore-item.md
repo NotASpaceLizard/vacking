@@ -1,9 +1,9 @@
 # Test Plan — S10: Ignore an item
 
-**STATUS: DRAFT, biggest open question resolved — awaiting implementation.**
-TC10.6's exclusion question (below) is now answered: scrum-master confirmed
-2026-08-26, folded into BACKLOG.md's S10 AC as an explicit cross-story
-requirement. Exact selectors still await developer's implementation landing.
+**STATUS: FINALIZED — selectors confirmed against developer's self-verified
+build (2026-08-26); formal Playwright execution not yet run.** TC10.6's
+exclusion question is answered (cross-story requirement, in BACKLOG.md's S10
+AC); all other items resolved too.
 
 **Story:** As a user, I want to ignore an item on a list, so that it stops
 appearing in my normal packing view without deleting it.
@@ -46,15 +46,15 @@ checked state by the AC's own wording.
    in BACKLOG.md's S10 AC as a cross-story requirement on S6/S7's already-shipped
    controls. TC10.6 below updated to this firm expected value; no longer a
    two-way fork.
-2. **Ignore control identified:** an "Ignore" text button per item row (not a
-   checkbox variant or icon-only control) — selector still awaits the actual
-   markup once built, but the control's nature (a text button, same family as
-   S6/S7's buttons) is now known, unlike the fully-TBD state at initial draft.
-3. **Storage key identified:** `packing-ignored-items-v1`, shape `{listId:
-   {itemId: true}}` — parallel to `packing-state-v1`, not nested inside it
-   (same "separate concerns, separate keys" pattern as `packing-visible-lists-v1`
-   and the new `packing-permanent-items-v1`). TC10.3/TC10.4 updated to reference
-   it directly.
+2. **Ignore control confirmed:** a `.item-action` button with text "Ignore" on
+   every item row (po/temp/permanent alike).
+3. **Storage key confirmed:** `packing-ignored-items-v1`, shape `{listId:
+   {itemId: true}}` — parallel to `packing-state-v1`, not nested inside it.
+4. **Hide mechanism confirmed:** clicking "Ignore" sets `li.hidden = true` — the
+   row STAYS in the DOM, just hidden. Tests must verify via `.isHidden()`, NOT
+   via element-count/absence checks (which would be the wrong assertion here —
+   contrast with S8's temp items, which really do get removed from the DOM on
+   reload).
 
 **Still open — minor, developer-implementation-level:**
 1. **Ignoring a temp item, then reload:** the temp item vanishes entirely per
