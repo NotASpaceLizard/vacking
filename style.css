@@ -1,6 +1,15 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* S13: PO's dark palette, reused verbatim from vapanese/veather - no new
+     colors invented. Dark-only (no light/dark toggle), per main's call. */
+  --bg-page: #1a1a1a;
+  --bg-card: #2a2a2a;
+  --border: #555;
+  --text: #ddd;
+  --text-muted: #999;
+  --accent: #4da6ff;
 }
 
 body {
@@ -8,21 +17,38 @@ body {
   margin: 0 auto;
   padding: 1rem;
   line-height: 1.4;
+  background: var(--bg-page);
+  color: var(--text);
 }
 
 header h1 {
   font-size: 1.5rem;
   margin-bottom: 1rem;
+  color: var(--accent);
 }
 
-.list-picker {
+/* Card-style sectioned panels shared by the "Show lists" picker, each
+   packing list, and (S11) the ignored-items panel - all visually identical
+   containers. */
+.list-picker,
+.packing-list,
+.ignored-panel {
   margin-bottom: 1rem;
-  border: 1px solid #999;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 0.5rem 1rem;
+  background: var(--bg-card);
 }
 
-.list-picker summary {
+.list-picker summary,
+.ignored-panel summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.packing-list summary {
+  font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
   padding: 0.25rem 0;
@@ -48,36 +74,24 @@ header h1 {
   margin-bottom: 1rem;
 }
 
-.empty-state {
+.empty-state,
+.ignored-empty-state {
   font-style: italic;
-  opacity: 0.75;
+  color: var(--text-muted);
 }
 
 button {
   font: inherit;
   padding: 0.4rem 0.75rem;
-  border: 1px solid #999;
+  border: 1px solid var(--border);
   border-radius: 6px;
   background: transparent;
+  color: var(--accent);
   cursor: pointer;
 }
 
 button:hover {
   background: rgba(128, 128, 128, 0.15);
-}
-
-.packing-list {
-  margin-bottom: 1rem;
-  border: 1px solid #999;
-  border-radius: 6px;
-  padding: 0.5rem 1rem;
-}
-
-.packing-list summary {
-  font-size: 1.1rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0.25rem 0;
 }
 
 .list-controls {
@@ -94,6 +108,18 @@ button:hover {
 
 .items li {
   padding: 0.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Author `display: flex` above has the same specificity as the UA
+   stylesheet's `[hidden] { display: none }` and would otherwise win by
+   cascade order - this rule (S10) restores the hide behavior for ignored
+   item rows, which are hidden via the `hidden` attribute in place rather
+   than removed from the DOM. */
+.items li[hidden] {
+  display: none;
 }
 
 .items label {
@@ -101,6 +127,8 @@ button:hover {
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
+  flex: 1;
+  min-width: 0;
 }
 
 .items input[type="checkbox"] {
@@ -111,5 +139,66 @@ button:hover {
 
 .items li:has(input:checked) .item-name {
   text-decoration: line-through;
-  opacity: 0.55;
+  color: var(--text-muted);
+}
+
+/* S8: muted "(temp)" marker on unsaved temp items - reuses the existing
+   muted palette color, no new colors. */
+.item-badge {
+  font-style: italic;
+  color: var(--text-muted);
+  font-size: 0.85em;
+  white-space: nowrap;
+}
+
+/* S9/S10/S12: compact inline row buttons (Save/Ignore/Unignore) - smaller
+   than the list-level/global bulk-action buttons so they don't crowd each
+   item row. Still plain <button> elements, so they inherit the accent
+   color/border from the base `button` rule above. */
+.item-action {
+  font-size: 0.8rem;
+  padding: 0.15rem 0.5rem;
+  white-space: nowrap;
+}
+
+/* S8: per-list "add item" form, lives inside each list's <details>. */
+.add-item-form {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.add-item-form input[type="text"] {
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-page);
+  color: var(--text);
+}
+
+/* S11: ignored-items panel content, grouped by list. */
+.ignored-content {
+  margin-top: 0.5rem;
+}
+
+.ignored-group h3 {
+  font-size: 1rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.ignored-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ignored-items li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
 }

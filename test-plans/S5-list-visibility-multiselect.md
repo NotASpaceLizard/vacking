@@ -52,18 +52,38 @@ work" — still worth a test case (TC5.7/5.8) to prove it holds in practice.
 
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| 1 | TC5.1 | Pending — awaiting developer "done" report for S5 | All 3 lists as options | | |
-| 2 | TC5.2 | Pending | Independent deselect | | |
-| 3 | TC5.3 | Pending | Deselected list hidden, others shown | | |
-| 3 | TC5.4 | Pending | Re-selected list renders again | | |
-| 4 | TC5.5 | Pending | Selection survives reload | | |
-| 5 | TC5.6 | Pending | Friendly empty state on all-deselected | | |
-| 6 | TC5.7 | Pending | Checked state survives hide/re-show | | |
-| 6 | TC5.8 | Pending | Checked state survives hide+reload+re-show | | |
-| 4 | TC5.9 | Pending | Missing key defaults to all 3 visible | | |
+| 1 | TC5.1 | `node vacking-tests-s5-s7.js` (see below) | All 3 lists as options | `picker options: ["Clothes","Toiletries","Electronics"], all checked by default: [true,true,true]` | Pass |
+| 2 | TC5.2 | same run | Independent deselect | `picker checkbox states after unchecking Toiletries only: [true,false,true]` | Pass |
+| 3 | TC5.3 | same run | Deselected list hidden, others shown | `toiletries.hidden=true, others hidden flags: [false,false]` | Pass |
+| 3 | TC5.4 | same run | Re-selected list renders again | `toiletries.hidden=false after re-checking its picker box` | Pass |
+| 4 | TC5.5 | same run | Selection survives reload | `packing-visible-lists-v1 before reload: ["clothes","toiletries"]; after reload electronics.hidden=true, clothes/toiletries hidden flags: [false,false]` | Pass |
+| 5 | TC5.6 | same run | Friendly empty state on all-deselected | `empty-state visible=true, text="No lists selected — use the dropdown above to show a list." , all lists hidden=true, console/pageerror: []` | Pass |
+| 6 | TC5.7 | same run | Checked state survives hide/re-show | Toiletries checkbox array identical before hide and after hide+reshow (no reload): `[true,false,false,true,false,...]` unchanged | Pass |
+| 6 | TC5.8 | same run | Checked state survives hide+reload+re-show | Still hidden after reload=true; Electronics checkbox array before hide `[true,false,true,false,...]` identical after reload+reshow | Pass |
+| 4 | TC5.9 | same run | Missing key defaults to all 3 visible | With `packing-visible-lists-v1` removed and reloaded: all lists hidden flags `[false,false,false]`; `packing-state-v1` unchanged (proves default-visibility logic doesn't touch checked state) | Pass |
 
-**Overall verdict:** Not yet executed — awaiting developer done report.
+**Overall verdict: PASS (9/9 test cases).** Executed 2026-08-25 via Playwright (Edge, channel `msedge`, headless). Zero console/pageerror events observed across all S5 scenarios. Zero defects found.
 
 ## Commands run and output
 
-(To be filled in at execution time.)
+Ran as part of a combined S5-S7 script: `c:\tmp\pw-test\vacking-tests-s5-s7.js`, executed with:
+
+```
+cd /c/tmp/pw-test && node vacking-tests-s5-s7.js
+```
+
+Each TC group runs in its own fresh Playwright browser context (isolated localStorage) to avoid cross-test state bleed, mirroring the S1-S4 script's approach. Relevant raw output for S5:
+
+```
+[PASS] TC5.1 - picker options: ["Clothes","Toiletries","Electronics"], all checked by default: [true,true,true]
+[PASS] TC5.2 - picker checkbox states after unchecking Toiletries only: [true,false,true] (expect [true,false,true])
+[PASS] TC5.3 - toiletries.hidden=true (expect true), others hidden flags: [false,false] (expect [false,false])
+[PASS] TC5.4 - toiletries.hidden=false after re-checking its picker box (expect visible/hidden=false)
+[PASS] TC5.5 - packing-visible-lists-v1 before reload: ["clothes","toiletries"]; after reload electronics.hidden=true (expect true), clothes/toiletries hidden flags: [false,false] (expect [false,false])
+[PASS] TC5.6 - empty-state visible=true, text="No lists selected — use the dropdown above to show a list." (expect same), all lists hidden=true, console/pageerror: []
+[PASS] TC5.7 - Toiletries checkbox states before hide: [true,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false], after hide+reshow (no reload): [true,false,false,true,false,false,false,false,false,false,false,false,false,false,false,false,false]
+[PASS] TC5.8 - hidden after reload=true (expect true); Electronics checkbox states before hide: [true,false,true,false,false,false,false,false,false,false], after reload+reshow: [true,false,true,false,false,false,false,false,false,false]
+[PASS] TC5.9 - with packing-visible-lists-v1 removed and reloaded, all lists hidden flags: [false,false,false] (expect [false,false,false]); packing-state-v1 unchanged: true
+```
+
+Screenshot evidence: `c:\tmp\pw-test\s5-formal-01-empty-state.png` (all 3 lists deselected, friendly empty-state message shown, no list content rendered — TC5.6).
