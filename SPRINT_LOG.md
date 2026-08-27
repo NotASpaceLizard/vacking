@@ -605,9 +605,13 @@ Template only. One entry per half-day sprint.
   "Current List Contents" section for the literal item arrays. Renamed/removed items from S1's CR
   orphan old checked/ignored/deleted/permanent-item storage entries — PO explicit, not a
   regression, no cleanup needed (distinct from TC8.5's defect, see BACKLOG.md's note on why the
-  two aren't in tension). **Late addition, 2026-08-26 (before this sprint locked):** PO added
-  one more Toiletries item, "canker sore patches" — folded directly into S1's CR content, no
-  separate follow-up CR needed since this sprint hadn't locked yet. Toiletries is now 29 items.
+  two aren't in tension). **Late additions, 2026-08-26:** PO added two more Toiletries items.
+  "Canker sore patches" landed before this sprint locked — folded directly into S1's CR content,
+  no separate follow-up CR needed. "Chap stick" landed after Developer had already implemented
+  and self-verified this sprint (see below) — routed as a small explicit follow-up to
+  already-shipped code instead of reopening the CR (scrum-master's call); Developer to fold the
+  one-line addition in, Tester's still-pending formal pass picks up the final count directly, no
+  separate re-verification cycle needed. Toiletries is now 30 items.
 - **Planning status:** AC drafted directly by scrum-master (BACKLOG.md S1's CR / S21). Skiing's
   flattened-content dedup check (PO explicitly asked for verification) done directly: no
   collision against Snow/Cold's own flattened set — "boots" (Skiing's own, ski boots) and "snow
@@ -627,9 +631,30 @@ Template only. One entry per half-day sprint.
   complete non-issue (ids only need uniqueness within one list, never across lists). Tester
   confirms S1/S21 as clean, direct rewrites of S1's own already-proven test pattern — no gaps. No
   blockers either side. **Sprint 8 LOCKED, 2026-08-26.**
-- **Outcome:** Locked — AC, sequencing, developer sanity check, and tester testability check all
-  clean. Ready for Developer to implement.
-- **Carryover:** N/A — sprint not yet started (implementation, not planning, is next).
+
+  **Implementation + self-verification (2026-08-26, developer):** Pure `LISTS` literal-array
+  edits in `script.js`, zero other code touched (confirmed: no diff outside the `LISTS`
+  definition). Clothes/Toiletries/Electronics replaced verbatim (11/29/11 items at the time of
+  this self-verification, including "canker sore patches" — "chap stick" arrived after this ran,
+  see the late-additions note above, tracked as a separate small follow-up); five new entries
+  appended for Hiking (9)/Beach (10)/Milly (29)/Running (9)/Skiing (22). Self-verified with a new
+  script, `c:\tmp\pw-test\vacking-tests-sprint8.js`: **16/16 pass** — all 8 lists render correctly,
+  every existing per-item/per-list mechanism (checked-state, collapse, bulk controls,
+  ignore/delete, visibility picker) verified working against the new content and against brand-new
+  S21 lists with zero special-casing required. Also confirmed the PO-waived orphaned-old-id case
+  is genuinely harmless (no error, no phantom row). Full regression sweep across every prior test
+  script found failures, but traced every single one back to the exact same expected root cause —
+  hardcoded old list counts/names/ids that this CR explicitly superseded (3 lists is now 8, 34
+  total items is now 130+) — zero unexplained or novel failures. Those old scripts' content
+  assumptions need updating for their own future runs — tester's territory, same handling as every
+  prior content/relocation change. Status set to `In Review` on S1/S21 — Tester's formal pass
+  grants `Done`.
+- **Outcome:** Implemented and self-verified (16/16), zero unexplained regression (only the
+  expected, already-diagnosed stale-content-assumption fallout in old test scripts). Awaiting
+  Tester's formal pass — plus the small "chap stick" follow-up — before this sprint can close.
+- **Carryover:** "Chap stick" code follow-up (trivial, single-item addition to the already-shipped
+  Toiletries array) and Tester's formal S1/S21 pass are the two remaining items before sprint 8
+  closes.
 
 ## Sprint 9 — 2026-08-26 (LOCKED IN)
 
@@ -698,8 +723,54 @@ Template only. One entry per half-day sprint.
   **Sprint 9 LOCKED, 2026-08-26.** Both checks landed clean, every open item resolved with no PO
   escalation needed.
 - **Outcome:** Locked — AC, sequencing, developer sanity check, and tester testability check all
-  clean. Ready for Developer to implement. This is the largest single-story lift since S8-S12.
-- **Carryover:** N/A — sprint not yet started (implementation, not planning, is next).
+  clean. Implementation **started, deliberately stopped at a clean checkpoint** partway through
+  (PO wrapping up for the night) rather than pushing into the larger, riskier remaining pieces.
+
+  **Resume Notes — 2026-08-26, end of day (deliberate pause, not an incident):** PO signed off for
+  the night; Developer picked the smallest safe, fully self-contained slice of S16 rather than
+  starting the bigger interdependent work with no guarantee of finishing before being cut off.
+
+  **Done and self-verified tonight:**
+  - Three new `LISTS` entries added — `rain`/`cold`/`snow`, each with `weatherTriggered: true` (a
+    new list-level field). Content hardcoded literally per the locked AC: Rain (6 items), Cold (7
+    items), Snow (11 items = Cold's 7 + Snow's own 5, deduped by name). Total list count is now
+    11.
+  - `loadVisibleListIds()` refactored to a shared `defaultVisibleListIds()` helper (filters out
+    `weatherTriggered` lists) used by all three synthesized-default branches (missing key, JSON
+    parse failure, parsed-but-not-an-array) — per the sanity check's generalization, not just the
+    literal missing-key case.
+  - Small unrelated follow-up folded in at the same checkpoint (Scrum Master's request, landed
+    mid-session): added "chap stick" to the Toiletries array (after "canker sore patches", same
+    lip/mouth grouping) — Toiletries is now 30 items, not 29.
+  - Self-verified directly: fresh load renders all 11 lists correctly (Toiletries confirmed at 30
+    items); Rain/Cold/Snow confirmed hidden by default while all 8 non-weather lists stay visible,
+    checked identically across all three fallback branches (missing key, corrupt JSON, non-array
+    value) — not just the happy path. Zero console/pageerror throughout. Re-ran the TC8.5-fix
+    regression script (6/6 clean) to confirm the checked/ignored/deleted persistence machinery is
+    completely unaffected, since nothing touched tonight overlaps with it.
+
+  **Explicitly NOT started tonight — do not assume partial progress exists on any of this:**
+  - The forecast-fetch abstraction (Nominatim geocoding + api.weather.gov forecast, behind the
+    PO-mandated single small function).
+  - The destination `<input>` + `packing-destination-v1` persistence, and its Tools "Location &
+    weather" sub-section markup.
+  - Trigger-evaluation logic itself (the `/rain|shower/i`/`/snow|flurr|blizzard/i` text-matching,
+    Cold's `isDaytime`-filtered threshold check).
+  - The `setListVisible`/`visibilityCheckboxesByListId` refactor (promoting the visibility-change
+    closure out of `init()` into a shared, named function) — this is the piece S23 (queued,
+    sequenced after S16) is also waiting on, so it's the natural next thing to build.
+  - Cold/Snow mutual-suppression logic, the Factory Reset `packing-destination-v1` addendum, and
+    the fetch-failure `console.warn` handling.
+  - No test-plan-shaped fixtures (RAINY/COLD-ONLY/etc. per test-plans/S16-weather-recommendations.md)
+    have been built or run against yet.
+
+  `script.js` is left in a fully valid, working state — confirmed via the self-verification above,
+  not just assumed. BACKLOG.md's S16 row status is unchanged (`Not Started` still accurate for the
+  story as a whole; the list-content/fallback piece done tonight is necessary groundwork, not a
+  separately-shippable slice of the AC).
+- **Carryover:** Everything in the "explicitly NOT started" list above, in roughly that order —
+  the `setListVisible` refactor is the natural next step (unblocks both the rest of S16 and S23).
+  No blockers, nothing needs re-deciding; pick back up directly against the already-locked AC.
 
 ## Resume Notes — 2026-08-24, end of day
 

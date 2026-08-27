@@ -38,7 +38,7 @@
         'soap', 'face wash', 'wash cloth', 'shampoo', 'conditioner',
         'hand sanitizer', 'face sunscreen', 'body sunscreen', 'bug spray',
         'hustle butter', 'razor', 'nose trimmer', 'toothbrush', 'toothpaste',
-        'flossers', 'canker sore patches', 'deoderant', 'comb', 'water pick',
+        'flossers', 'canker sore patches', 'chap stick', 'deoderant', 'comb', 'water pick',
         'CPAP', 'CPAP water', 'CPAP soap', 'CPAP extra nose pad',
         'sleep mask', 'CBD', 'meds', 'emergency laundry detergent',
         'nail clippers', 'laundry bag'
@@ -115,6 +115,45 @@
         'ski pants', 'snow boots', 'ski socks', 'skis', 'boots', 'poles',
         'goggles', 'pass holders', 'skiing backpack', 'moleskin',
         'hand warmers', 'water bottles', 'ski carry strap'
+      ]
+    },
+    // ---- S16: weather-triggered lists. `weatherTriggered: true` is a new
+    // list-level field (parallel in spirit to S15's item-level
+    // scalesWithTripLength) - excluded from loadVisibleListIds()'s default-
+    // visibility fallback below, otherwise an ordinary list in every other
+    // respect (checkable, collapsible, bulk-actionable, always manually
+    // toggleable regardless of fetch/trigger state). Content is hardcoded
+    // literally per PO's no-composition-engine instruction; Snow's 11 =
+    // Cold's 7 + Snow's own 5 (deduped by name - "extra thick socks"
+    // counted once). Trigger-evaluation logic (fetch, classification,
+    // auto-show) is separate, still to be built - this is content/data-
+    // model only for now.
+    {
+      id: 'rain',
+      name: 'Rain',
+      weatherTriggered: true,
+      items: [
+        'rain jacket', 'umbrella', 'rain pants', 'rain boots', 'extra shoes',
+        'extra socks'
+      ]
+    },
+    {
+      id: 'cold',
+      name: 'Cold',
+      weatherTriggered: true,
+      items: [
+        'coat', 'gloves', 'balaclava', 'beanie', 'extra thick socks',
+        'bottom base layer', 'top base layer'
+      ]
+    },
+    {
+      id: 'snow',
+      name: 'Snow',
+      weatherTriggered: true,
+      items: [
+        'coat', 'gloves', 'balaclava', 'beanie', 'extra thick socks',
+        'bottom base layer', 'top base layer', 'coat shell', 'bottom shell',
+        'ski pants', 'snow boots'
       ]
     }
   ];
@@ -241,16 +280,30 @@
   // can never touch its checked state, and there's no schema migration risk
   // to the existing S4 data.
 
+  // S16: the synthesized default (used by all three fallback branches
+  // below - missing key, JSON parse failure, parsed-but-not-an-array)
+  // excludes weatherTriggered lists specifically - a first-time user with
+  // no destination set must not see Rain/Cold/Snow force-visible with no
+  // rhyme or reason. Every other (static/activity) list still defaults to
+  // visible, unchanged. Applied to all three branches consistently, not
+  // just the literal missing-key case - the same "no rhyme or reason to
+  // force-show" logic applies equally to a corrupted/malformed stored
+  // value as to a genuinely-missing one.
+  function defaultVisibleListIds() {
+    return LISTS.filter(function (list) { return !list.weatherTriggered; })
+      .map(function (list) { return list.id; });
+  }
+
   function loadVisibleListIds() {
     try {
       var raw = window.localStorage.getItem(VISIBLE_STORAGE_KEY);
       if (!raw) {
-        return LISTS.map(function (list) { return list.id; }); // default: all visible
+        return defaultVisibleListIds();
       }
       var parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : LISTS.map(function (list) { return list.id; });
+      return Array.isArray(parsed) ? parsed : defaultVisibleListIds();
     } catch (e) {
-      return LISTS.map(function (list) { return list.id; });
+      return defaultVisibleListIds();
     }
   }
 

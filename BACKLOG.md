@@ -143,8 +143,11 @@ test pattern against the new literals — no gaps. **No blockers on either side 
 Implemented exactly per the locked AC - pure `LISTS` literal-array edits in `script.js`, zero
 other code touched (confirmed by the sanity check above and re-confirmed here: no diff outside
 the `LISTS` definition). Clothes/Toiletries/Electronics replaced verbatim with the new content
-(11/29/11 items respectively, including the late "canker sore patches" addition placed after
-"flossers"); five new entries appended to `LISTS` for Hiking (9)/Beach (10)/Milly (29)/Running
+(11/29/11 items respectively at the time of this self-verification, including the late "canker
+sore patches" addition placed after "flossers" — see the row-level note above for a second late
+addition, "chap stick," that arrived after this self-verification ran and still needs its own
+small code follow-up, tracked separately, not folded into this note's 29-item count); five new
+entries appended to `LISTS` for Hiking (9)/Beach (10)/Milly (29)/Running
 (9)/Skiing (22), each following the exact same `{id, name, items:[...]}` shape as the original
 three - Milly's `name: 'Milly'` renders via the same `<summary>`/list-title path as every other
 list, no branching. Self-verified with a new dedicated script,
