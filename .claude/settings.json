@@ -6,7 +6,12 @@
       "Bash(npx *)",
       "Bash(node *)",
       "Write",
-      "Edit"
+      "Edit",
+      "Bash(gh --version)",
+      "Bash(curl -I *)",
+      "Bash(curl -s *)",
+      "Bash(winget --version)",
+      "Bash(where *)"
     ]
   }
 }

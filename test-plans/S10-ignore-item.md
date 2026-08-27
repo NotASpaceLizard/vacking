@@ -81,11 +81,79 @@ checked state by the AC's own wording.
 
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC10.1-TC10.8 | Pending — plan finalized against developer's self-verified build (2026-08-26), formal Playwright execution not yet run | | | |
+| 1 | TC10.1 | `node vacking-tests-s8-s12-formal.js` (see below) | "Ignore" button on every row regardless of provenance | Present (count 1) on po/temp/permanent | Pass |
+| 1 | TC10.2 | same run | Hidden immediately in place, node stays in DOM | `isHidden()` false->true; DOM count still 1 | Pass |
+| 2 | TC10.3 | same run | Persists via `packing-ignored-items-v1`, survives reload | `{socks:true}` before and after reload; row still hidden | Pass |
+| 2 | TC10.4 | same run | Checked-state untouched by ignoring | `packing-state-v1` byte-identical before/after | Pass |
+| 1 | TC10.5 | same run | Works for all 3 provenances | All 3 hidden correctly | Pass |
+| 3 | TC10.6 | same run | Ignored items excluded from S6 label computation AND force-actions | Label "Select all"->"Deselect all" on ignoring the one unchecked item (proves exclusion from computation); force-click left the ignored item's state entry unchanged (`undefined` before and after) while the other 6 correctly force-deselected | Pass |
+| 2 | TC10.7 | same run | Independence — other items/lists unaffected | Other Clothes items' hidden state unchanged; Toiletries/Electronics counts unchanged | Pass |
+| - | TC10.8 | same run | Zero console/pageerror | `[]` | Pass |
 
-**Overall verdict:** Not yet executed — plan is fully finalized with concrete
-selectors, ready for formal execution next session.
+**Overall verdict: PASS (8/8 test cases).** Executed 2026-08-26 via
+Playwright (Edge, channel `msedge`, headless) against the actual
+`index.html`/`script.js` on disk. Zero defects in S10's own numbered test
+cases. Full regression baseline re-run clean: S1-S4 25/25, S13 12/12, S6/S7
+v2 24/24, S14 8/8.
+
+**Follow-up on the "still open" testability-review item (ignoring a temp
+item, then reload — orphan risk):** checked for real, as an extra
+(non-numbered) assertion in the same script run. Confirmed the orphan DOES
+occur: `packing-ignored-items-v1` retains a `true` entry keyed by the temp
+item's id after reload, even though the item itself is correctly gone.
+This is the same root cause already reported as a defect against TC8.5
+(`packing-state-v1`'s equivalent orphan for checked temp items) — see
+test-plans/S8-add-temp-item.md's defect writeup for full detail; not
+duplicating the full report here since it's one underlying gap, not two
+separate ones. No orphan-related test case in S10's own AC failed (TC10.1-
+TC10.8 above all pass on their own terms), so this is called out as an
+additional finding folded into S8's defect report rather than a fail here.
+
+**Re-verification (2026-08-26, same day) — orphan fixed, confirmed.**
+Developer's TC8.5 fix (keeping temp items' checked/ignored values on the
+in-memory item object, never touching `packing-ignored-items-v1` at all)
+resolves this finding too, by the same mechanism. Re-ran
+`vacking-tests-s8-s12-formal.js` unmodified: the same non-numbered check now
+reads `ignored-state entry before reload: undefined; AFTER reload:
+undefined` — orphan gone. Full detail and independent corroboration (a
+second, developer-authored script, 6/6 pass) recorded in
+test-plans/S8-add-temp-item.md's own "Re-verification" section rather than
+duplicated here, consistent with how the original finding was handled. One
+caveat carried over from that same section, not specific to this finding:
+the full regression baseline (S13, S6/S7-v2) is not currently reproducible
+clean, due to S17's already-landed relocation of `.list-picker` breaking
+those scripts' selectors — unrelated to this fix, flagged there in full.
 
 ## Commands run and output
 
-(To be filled in at execution time.)
+Script: `c:\tmp\pw-test\vacking-tests-s8-s12-formal.js` (covers S8-S12 in one
+run), executed with:
+
+```
+cd /c/tmp/pw-test && node vacking-tests-s8-s12-formal.js
+```
+
+Raw output (S10 portion):
+
+```
+[PASS] TC10.1 - "Ignore" button present: po item=1, temp item=1, permanent item=1 (all expect 1)
+[PASS] TC10.2 - PO item "socks" hidden before=false (expect false), after clicking Ignore=true (expect true); row still in DOM count=1 (expect 1, not removed)
+[PASS] TC10.5 - all 3 provenances hidden after Ignore: po=true, temp=true, permanent=true (all expect true)
+[PASS] TC10.3 - packing-ignored-items-v1 before reload: {"socks":true}; after reload: {"socks":true} (both expect {socks:true}); row hidden after reload=true (expect true)
+[PASS] TC10.4 - packing-state-v1 before ignoring="underwear": {"clothes":{"underwear":true}}; after: {"clothes":{"underwear":true}} (expect byte-identical)
+[PASS] TC10.6 - label with "shoes" unchecked (6/7 checked): "Select all" (expect "Select all"); after ignoring "shoes" (excluded from computation): "Deselect all" (expect "Deselect all"); clicking control - "shoes" packing-state-v1 entry before=undefined, after=undefined (expect unchanged, force-action skips ignored items); other 6 items all unchecked after force-deselect=true
+[PASS] TC10.7 - other Clothes items hidden state unaffected by ignoring "pants": before=[false,false,false,false,false,false], after=[false,false,false,false,false,false] (both expect all false); Toiletries count 17->17, Electronics count 10->10 (both expect unchanged)
+[INFO] Extra check (S10 testability-review open item) - temp item id "temp-1787752646310-1" ignored-state entry before reload: true; AFTER reload (item itself is gone per S8): true
+[PASS] TC10.8 - console/pageerror across all S10 scenarios: [] (expect none)
+```
+
+Full regression baseline re-run (unmodified prior scripts), all clean:
+
+```
+cd /c/tmp/pw-test && node vacking-tests.js        -> 25/25 passed
+cd /c/tmp/pw-test && node vacking-tests-s13.js    -> 12/12 passed
+cd /c/tmp/pw-test && node vacking-tests-s6-s7-v2.js -> 24/24 passed
+cd /c/tmp/pw-test && node vacking-tests-s14.js    -> 8/8 passed (own TCs)
+```
+
+Screenshot evidence: `c:\tmp\pw-test\s8-s12-formal-01-full-state.png`.

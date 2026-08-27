@@ -56,11 +56,47 @@ Not yet implemented. Depends on S8's temp-item mechanism.
 
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC9.1-TC9.7 | Pending — plan finalized against developer's self-verified build (2026-08-26), formal Playwright execution not yet run | | | |
+| 1 | TC9.1 | `node vacking-tests-s8-s12-formal.js` (see below) | `.item-action` "Save" alongside `.item-badge` | Both present, count 1 each | Pass |
+| 3 | TC9.2 | same run | Persists across reload, `packing-permanent-items-v1` has `{listId,id,name}` | Item present post-reload, name matches; storage entry exactly `{listId:"electronics", id:"temp-...", name:"borrowed charger"}` | Pass |
+| 2 | TC9.3 | same run | `.item-badge`/"Save" both fully removed (`.count()===0`) | Both 0 immediately after click | Pass |
+| 3 | TC9.4 | same run | Checked state survives promotion AND reload | true before reload, true after | Pass |
+| 3 | TC9.5 | same run | Other items/lists unaffected | Clothes count, Toiletries label unchanged | Pass |
+| 3 | TC9.6 | same run | S6 label/force-toggle treats promoted item identically, no separate code path | Label correctly "Select all" with only promoted item checked; force select-all checks promoted item too, label "Deselect all"; force deselect-all unchecks it too, label "Select all" | Pass |
+| - | TC9.7 | same run | Zero console/pageerror | `[]` | Pass |
 
-**Overall verdict:** Not yet executed — plan is fully finalized with concrete
-selectors, ready for formal execution next session.
+**Overall verdict: PASS (7/7 test cases).** Executed 2026-08-26 via Playwright
+(Edge, channel `msedge`, headless) against the actual `index.html`/
+`script.js` on disk. Zero defects found in S9 itself. Full regression
+baseline re-run clean: S1-S4 25/25, S13 12/12, S6/S7 v2 24/24, S14 8/8.
 
 ## Commands run and output
 
-(To be filled in at execution time.)
+Script: `c:\tmp\pw-test\vacking-tests-s8-s12-formal.js` (covers S8-S12 in one
+run), executed with:
+
+```
+cd /c/tmp/pw-test && node vacking-tests-s8-s12-formal.js
+```
+
+Raw output (S9 portion):
+
+```
+[PASS] TC9.1 - temp item row: .item-badge count=1 (expect 1), .item-action "Save" count=1 (expect 1)
+[PASS] TC9.3 - after clicking Save: .item-badge count=0 (expect 0, removed not hidden), "Save" button count=0 (expect 0)
+[PASS] TC9.2 - after reload: item present=true, name="borrowed charger"; packing-permanent-items-v1 entry: {"listId":"electronics","id":"temp-1787752643192-1","name":"borrowed charger"} (expect {listId:"electronics", id:"temp-1787752643192-1", name:"borrowed charger"})
+[PASS] TC9.4 - checked state right after promotion (pre-reload)=true (expect true); after reload=true (expect true, survives both steps)
+[PASS] TC9.5 - Clothes count 7->7, Toiletries label "Select all"->"Select all" (both expect unaffected by promoting one Electronics item)
+[PASS] TC9.6 - post-reload, only promoted item checked in Electronics: true, label="Select all" (expect "Select all"); after force select-all: all checked=true, promoted item checked=true, label="Deselect all" (expect "Deselect all"); after force deselect-all: all unchecked=true, promoted item unchecked=true, label="Select all" (expect "Select all") - promoted item force-toggles exactly like an original item
+[PASS] TC9.7 - console/pageerror across all S9 scenarios: [] (expect none)
+```
+
+Full regression baseline re-run (unmodified prior scripts), all clean:
+
+```
+cd /c/tmp/pw-test && node vacking-tests.js        -> 25/25 passed
+cd /c/tmp/pw-test && node vacking-tests-s13.js    -> 12/12 passed
+cd /c/tmp/pw-test && node vacking-tests-s6-s7-v2.js -> 24/24 passed
+cd /c/tmp/pw-test && node vacking-tests-s14.js    -> 8/8 passed (own TCs)
+```
+
+Screenshot evidence: `c:\tmp\pw-test\s8-s12-formal-01-full-state.png`.

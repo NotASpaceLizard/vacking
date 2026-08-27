@@ -3,14 +3,19 @@
 MVP scope (per PO, 2026-08-24): three fixed lists — CLOTHES, TOILETRIES, ELECTRONICS
 (literal item contents/order below). More lists and features expand later; creating
 arbitrary new lists is out of scope for now (see QUESTIONS.md non-blocking entry on
-"save lists").
+"save lists"). **Update, 2026-08-26:** "more lists expand later" has now happened —
+see "Current List Contents" below, which supersedes this section's original 3-list
+scope with 11 lists total (3 updated + 5 new static/activity + 3 new
+weather-triggered). Arbitrary user-created lists remain out of scope; these are
+still all PO-authored, hardcoded `LISTS` entries, same architecture tier as the
+original 3.
 
 Tech stack (PO decision, relayed by main): plain HTML/CSS/JS, no framework, no
 build step, no backend. Persistence via browser localStorage. Same-WiFi/phone
 access follow-up resolved — PO will mirror the repo to GitHub themselves; no
 hosting/backend needed (see QUESTIONS.md, answered).
 
-## MVP List Contents (verbatim from PO, 2026-08-24)
+## Original MVP List Contents (verbatim from PO, 2026-08-24 — superseded 2026-08-26, kept for history)
 
 **CLOTHES:** underwear, socks, shirts, pants, shorts, hoodie, shoes
 
@@ -18,26 +23,565 @@ hosting/backend needed (see QUESTIONS.md, answered).
 
 **ELECTRONICS:** steam deck, steam deck charger, head phones, head phones charger, back up head phones, 3.5mm dongle, phone charger, reading light, reading light charger, power bank
 
-Order above is the PO's original order — treat as display order for S1 unless a UX reason to change surfaces later. Spelling ("deoderant") kept verbatim from PO input.
+Order above is the PO's original order — treat as display order for S1 unless a UX reason to change surfaces later. Spelling ("deoderant") kept verbatim from PO input. **Superseded 2026-08-26 by the CR on S1 below** — kept here only as the historical record of what sprint 1 actually shipped and tested; do not implement against this section anymore.
+
+## Current List Contents (verbatim from PO, 2026-08-26 — see S1's CR / S16 / S21 for full story-level AC)
+
+**CLOTHES:** underwear, socks, shirts, workout shirts, pants, regular shorts, workout shorts, hoodie, sunglasses, normal shoes, workout shoes
+
+**TOILETRIES:** soap, face wash, wash cloth, shampoo, conditioner, hand sanitizer, face sunscreen, body sunscreen, bug spray, hustle butter, razor, nose trimmer, toothbrush, toothpaste, flossers, canker sore patches, chap stick, deoderant, comb, water pick, CPAP, CPAP water, CPAP soap, CPAP extra nose pad, sleep mask, CBD, meds, emergency laundry detergent, nail clippers, laundry bag
+
+**ELECTRONICS:** phone charger, steam deck, steam deck charger, head phones, head phones charger, backup headphones, 3.5mm dongle, book, reading light, reading light charger, power bank
+
+**HIKING** (new static list, S21): 10 essentials bag, hiking backpack, water bottles, binoculars, binocular phone adapter, maps, guide book, body glide, hiking shoes
+
+**BEACH** (new static list, S21): bathing suits, beach blanket, beach umbrella, beach chair, beach towel, sun hoodie, crocs, hat, ziplock bags, beach backpack
+
+**MILLY** (new static list, S21 — PO's dog; "Milly" is a proper name, not a category, displayed verbatim as the list's title with no special-casing beyond that): harness, leash, long leash, walking stuff, extra poop bags, bed, sheet, dry food, wet food, can lid, food bowl, water bowl, hiking water bowl, fluoxetine, gabapentin, trazodone, CBD, pill pockets, jerky treats, hot dog, cheese, bully sticks, bones, vaccination recs, towel, wipes, rain jacket, sweater, boots
+
+**RUNNING** (new static list, S21): running shoes, running socks, running shorts, running tanks, sunglasses, hat, water bottles, running sleeves, body glide
+
+**RAIN** (new weather-triggered list, S16 — auto-shows if the destination's 7-day forecast has ≥1 rainy day): rain jacket, umbrella, rain pants, rain boots, extra shoes, extra socks
+
+**COLD** (new weather-triggered list, S16 — auto-shows if the forecast has any day whose high temperature is 32°F or below): coat, gloves, balaclava, beanie, extra thick socks, bottom base layer, top base layer
+
+**SNOW** (new weather-triggered list, S16 — auto-shows if the forecast has ≥1 snow day; content is Cold's 7 items + Snow's own 5 PO-listed items, deduplicated by name — "extra thick socks" appears in both PO lists and is listed only once below, giving 11 total, hardcoded literally, no runtime composition): coat, gloves, balaclava, beanie, extra thick socks, bottom base layer, top base layer, coat shell, bottom shell, ski pants, snow boots
+
+**SKIING** (new static/activity list, S21 — not weather-triggered, manually selected like Hiking/Beach/etc.; content is Snow's 11 flattened items + Skiing's own 11 PO-listed items; verified no name-collision dedup needed — "boots" (Skiing's own, ski boots for bindings) and "snow boots" (inherited from Snow, general winter footwear) are genuinely distinct items despite the shared substring, not a duplicate — giving 22 total, hardcoded literally): coat, gloves, balaclava, beanie, extra thick socks, bottom base layer, top base layer, coat shell, bottom shell, ski pants, snow boots, ski socks, skis, boots, poles, goggles, pass holders, skiing backpack, moleskin, hand warmers, water bottles, ski carry strap
 
 | # | Story (As a... I want... so that...) | Acceptance Criteria | Status | Sprint Assigned |
 |---|----------------------------------------|----------------------|--------|------------------|
-| S1 | As a user, I want to see the three fixed MVP lists (Clothes, Toiletries, Electronics) with their items when I open the app, so that I can start tracking my packing. | All 3 lists render on page load with exact items/order from PO spec; static HTML/CSS/JS only, no backend/build step; works by opening the HTML file directly in a browser. | Done | 1 |
+| S1 | As a user, I want to see the three fixed MVP lists (Clothes, Toiletries, Electronics) with their items when I open the app, so that I can start tracking my packing. | **[CR 2026-08-26 — reopened, supersedes original sprint 1 delivery below]** PO delivered updated content for all 3 lists, explicit instruction to replace the existing item arrays verbatim ("keep this version"). New content (display order = PO's new order):<br>**CLOTHES:** underwear, socks, shirts, workout shirts, pants, regular shorts, workout shorts, hoodie, sunglasses, normal shoes, workout shoes<br>**TOILETRIES:** soap, face wash, wash cloth, shampoo, conditioner, hand sanitizer, face sunscreen, body sunscreen, bug spray, hustle butter, razor, nose trimmer, toothbrush, toothpaste, flossers, canker sore patches, chap stick, deoderant, comb, water pick, CPAP, CPAP water, CPAP soap, CPAP extra nose pad, sleep mask, CBD, meds, emergency laundry detergent, nail clippers, laundry bag<br>**ELECTRONICS:** phone charger, steam deck, steam deck charger, head phones, head phones charger, backup headphones, 3.5mm dongle, book, reading light, reading light charger, power bank<br>Ids regenerate via the existing `slugify()` scheme against the new names — renamed/split/removed items (e.g. old `shoes` → new `normal-shoes`/`workout-shoes`) produce new ids; any `packing-state-v1`/`packing-ignored-items-v1`/`packing-deleted-items-v1`/`packing-permanent-items-v1` entries keyed by an old id that no longer exists become permanently orphaned residue — **decided directly, PO explicit: not a regression, no cleanup mechanism needed.** Distinct from TC8.5's orphan defect: TC8.5 was unbounded, ever-recurring orphan growth from ordinary steady-state use (a systemic AC violation); this is a one-time, bounded byte of dead-key residue from a single content edit, explicitly waived by the PO — the two aren't in tension, don't cite one against the other. **Late additions, 2026-08-26:** PO added two more Toiletries items after this CR's content was drafted. First, "canker sore patches" (before this sprint locked, folded directly into the CR above rather than a separate follow-up CR) — placed after "flossers" (mouth/oral-care grouping, scrum-master's minor ordering call, not a product decision). Second, "chap stick" (relayed by main after implementation had already landed — Developer had already built this CR's content into `script.js` by the time this arrived) — placed immediately after "canker sore patches" (same lip/mouth-area grouping). **Routing decision for this second addition (scrum-master's call, since it landed post-implementation):** not worth reopening the CR ceremony for a single-item addition to already-written code — folded directly into this row's/the top-of-file section's content (both updated) and routed to Developer as a small explicit follow-up (add the one item to the already-implemented Toiletries array, mention it in whatever self-verification report covers this CR) rather than a fresh CR/sanity-check/testability-check cycle; Tester's formal pass, which hasn't executed yet, picks up the correct final count directly with no separate re-verification needed. Toiletries is now 30 items, not 28. All other S1 guarantees carry forward unchanged: static HTML/CSS/JS only, no backend/build step, works via `file://`. Original AC (shipped sprint 1, now superseded): the original 24-item Clothes/Toiletries/Electronics content — see SPRINT_LOG.md sprint 1 for that delivery's evidence and BACKLOG.md's top-of-file "MVP List Contents" note (also updated to the new content above). | In Review | 8 |
 | S2 | As a user, I want to collapse/expand each list, so that I can focus on one list at a time. | Each list has a visible collapse/expand control; clicking toggles that list's items shown/hidden; default state on first load is expanded; collapsing one list doesn't affect others. | Done | 1 |
 | S3 | As a user, I want to check or uncheck an item, so that I can mark it as accounted for (or not). | Each item has a click target that toggles checked/unchecked; checked items are visually distinct (e.g. strikethrough/dim); toggle is immediate, no reload. | Done | 1 |
 | S4 | As a user, I want my checked/unchecked state remembered, so that I don't lose progress when I close or reload the browser. | Checked state for every item on every list persists via localStorage; reload restores exact prior state; state is scoped to this browser/device only — NOT synced across devices/browsers even though code is shared via git (confirmed non-goal for MVP per PO). | Done | 1 |
 | S5 | As a user, I want a dropdown multiselect to choose which lists are displayed, so that I can focus on relevant lists for a trip. | Dropdown lists all available lists (3 for MVP); multiple lists selectable/deselectable independently; only selected lists render; selection persists across reload via localStorage; if all lists are deselected, show a friendly empty state (e.g. "No lists selected — use the dropdown above to show a list") rather than forcing a minimum-one-selected constraint; hiding a list must NOT touch its underlying checked/customization state — purely a display filter, re-showing restores prior state (regression check on S4). Markup steer (main, not a strict spec): prefer a custom checkbox-panel dropdown (button opens a panel of one checkbox per list) over native `<select multiple>` — better usability, especially on mobile, which this app needs to support well; exact implementation remains developer's call. | Done | 2 |
 | S6 | As a user, I want to select or deselect every item in one list at once, so that I can quickly reset or complete a list. | **[CR 2026-08-26 — reopened, supersedes original sprint 2 delivery below]** Each list has a single dynamic control (not two separate buttons) whose label reflects what will happen next based on the list's current state: reads "Deselect all" if every item in the list is currently checked, otherwise reads "Select all"; clicking forces every item in that list to the resulting end state (full-select or full-deselect) regardless of starting mixed state; user-facing terminology uses "select"/"deselect", not "check"/"uncheck"; persists like S4. Label must recompute live from two event sources: (1) that list's own item checkboxes' change handlers, (2) the button's own click (label flips immediately after a bulk action runs); S5 visibility changes do NOT affect a per-list control's scope (only its own list's items matter), unlike S7's global control. Original AC (shipped sprint 2, now superseded): two separate "Check all"/"Uncheck all" buttons — see SPRINT_LOG.md sprint 2 for that delivery's evidence. | Done | 4 |
 | S7 | As a user, I want to select or deselect every item across all currently displayed lists at once, so that I can reset everything in one action. | **[CR 2026-08-26 — reopened, supersedes original sprint 2 delivery below]** A single dynamic global control (not two separate buttons), scoped to all currently displayed lists (per S5): label reads "Deselect all" if every item in every displayed list is currently checked, otherwise "Select all"; clicking forces every displayed item to the resulting end state; hidden/deselected lists' underlying data remains untouched (unchanged from original S7 behavior); user-facing terminology uses "select"/"deselect", not "check"/"uncheck"; persists like S4/S6. Edge case (resolved 2026-08-26, see QUESTIONS.md): when zero lists are currently displayed, the global control defaults to "Select all" (not "Deselect all") — avoids a misleading label over a vacuously-true empty scope; clicking it in that state remains a no-op, unchanged from today. Label must recompute live from three event sources, not just after its own click: (1) every individual item checkbox's change handler, (2) the bulk-action button's own click, (3) S5's visibility-picker checkbox handler (since hiding/showing a list changes this control's scope). Original AC (shipped sprint 2, now superseded): two separate global "Check all"/"Uncheck all" buttons — see SPRINT_LOG.md sprint 2 for that delivery's evidence. | Done | 4 |
-| S8 | As a user, I want to add a new item to a list for this session only, so that I can track a one-off item without permanently changing the list. | User types a name into a per-list inline input and clicks "Add"; the new item appears immediately inside that list as a normal checkable row (`source:'temp'`); temp items live in memory only — never written to any storage key, so they vanish on reload unless separately saved permanently (S9); UI marks temp items with a muted "(temp)" suffix reusing S13's existing `--text-muted` `#999` (no new colors). Duplicate names are allowed, no validation (a legitimate case, e.g. a genuine second "phone charger"); temp item ids are generated independently (not derived from the same `slugify(name)` scheme used for hardcoded PO items), so a duplicate name never collides with or overwrites an existing item's checked-state entry. An empty/whitespace-only name is a silent no-op on "Add" (trimmed, nothing added, no error message, input keeps whatever was typed) — no new validation-feedback UI. | In Review | 5 |
-| S9 | As a user, I want to save an added item permanently, so that it appears on that list every time going forward. | Each temp item shows a "Save" button (visible only while `source:'temp'`); clicking it flips the item's `source` to `'permanent'`, appends `{listId, id, name}` to a new `packing-permanent-items-v1` localStorage array, and removes the "Save"/"(temp)" markers; on load, each list's items = its hardcoded PO items + any permanent items reloaded from that key; a permanent item behaves identically to an original PO item in every respect (checkable, bulk-actionable, ignorable) — no separate code path. Promotion leaves no leftover UI cruft — the "(temp)" badge and "Save" button elements are removed outright (not just hidden), via a targeted update to that item's row, not a full rebuild. | In Review | 5 |
-| S10 | As a user, I want to ignore an item on a list, so that it stops appearing in my normal packing view without deleting it. | Every item row (PO/temp/permanent) has an "Ignore" text button; clicking it sets that item ignored in a new, independent `packing-ignored-items-v1` store (keyed by listId+itemId, parallel to and separate from the existing checked-state store) and hides that row in place (no rebuild); checked/customization state is untouched and unaffected by ignoring, same guarantee as S5's hide/re-show. **Cross-story requirement (decided 2026-08-26 sprint 5 sanity check, applies to S6/S7's already-shipped bulk controls):** ignored items are excluded both from S6/S7's select-all/deselect-all *effect* and from their "is everything checked" *label computation* — an ignored item can't be forced to a state by a bulk action and can't block or force a list's (or the global) control's label, consistent with "stops appearing in my normal packing view." | In Review | 5 |
-| S11 | As a user, I want to view all items I've ignored, so that I can review or reconsider them later. | A dedicated "Ignored items" `<details>` section, placed after all list sections, default **collapsed** (unlike S2's main lists, which default expanded — this is a secondary/review-later feature); lists every item with `ignored:true` across all lists, grouped by list, regardless of that list's current S5 visibility (an ignored item shows here even if its list is currently hidden); refreshed whenever ignored state changes. Confirmed buildable exactly as stated — ignored-state tracking is fully independent of `visibleListIds` (separate storage key/concern, same pattern as S5-S7), so the panel simply iterates every list unconditionally, no architectural obstacle. | In Review | 5 |
-| S12 | As a user, I want to unignore an item, so that it returns to its normal list. | From the S11 panel, each entry has an "Unignore" button; clicking it clears that item's ignored flag and un-hides its original `<li>` in its list — the checkbox never moved, so its prior checked/unchecked state is already correct with no extra bookkeeping; persists via `packing-ignored-items-v1`. Exact original position guaranteed for free, not just "should work" — ignoring never removes an `<li>` from the DOM, only toggles its `hidden` attribute in place (same mutate-in-place principle as S2/S5-S7), so the node never moves and unignoring is a positional zero-op; applies identically to PO, permanent, and temp items. | In Review | 5 |
+| S8 | As a user, I want to add a new item to a list for this session only, so that I can track a one-off item without permanently changing the list. | User types a name into a per-list inline input and clicks "Add"; the new item appears immediately inside that list as a normal checkable row (`source:'temp'`); temp items live in memory only — never written to any storage key, so they vanish on reload unless separately saved permanently (S9); UI marks temp items with a muted "(temp)" suffix reusing S13's existing `--text-muted` `#999` (no new colors). Duplicate names are allowed, no validation (a legitimate case, e.g. a genuine second "phone charger"); temp item ids are generated independently (not derived from the same `slugify(name)` scheme used for hardcoded PO items), so a duplicate name never collides with or overwrites an existing item's checked-state entry. An empty/whitespace-only name is a silent no-op on "Add" (trimmed, nothing added, no error message, input keeps whatever was typed) — no new validation-feedback UI. **[Defect TC8.5, 2026-08-26, tester's formal sprint-5 pass — FIXED and re-verified, closed]:** checking (or ignoring, see S10) a temp item was found to write a stale entry into `packing-state-v1` (and, for ignoring, `packing-ignored-items-v1`) keyed by that temp item's ephemeral id; the temp item itself correctly vanished on reload, but its storage entry didn't — contradicted "never written to any storage key" above and caused unbounded orphaned-key growth over the app's lifetime. No visible symptom to the user; low severity but a genuine AC violation, not a new AC decision. **Fix landed same day** (see "TC8.5 fix, developer" technical note below): temp items' checked/ignored values now live only on the in-memory item object, never touching either storage key at all — a stronger result than "written then cleaned up," it's simply never written. **Re-verified 2026-08-26 (tester, independently, two corroborating scripts — tester's own formal script and Developer's dedicated one, zero discrepancy between them):** both storage-key entries resolve to `undefined` before AND after reload; PASS. See test-plans/S8-add-temp-item.md's "Re-verification" section for full evidence. | Done | 5 |
+| S9 | As a user, I want to save an added item permanently, so that it appears on that list every time going forward. | Each temp item shows a "Save" button (visible only while `source:'temp'`); clicking it flips the item's `source` to `'permanent'`, appends `{listId, id, name}` to a new `packing-permanent-items-v1` localStorage array, and removes the "Save"/"(temp)" markers; on load, each list's items = its hardcoded PO items + any permanent items reloaded from that key; a permanent item behaves identically to an original PO item in every respect (checkable, bulk-actionable, ignorable) — no separate code path. Promotion leaves no leftover UI cruft — the "(temp)" badge and "Save" button elements are removed outright (not just hidden), via a targeted update to that item's row, not a full rebuild. Formal pass 7/7 clean, no defects; sprint 5 closed 2026-08-26 once S8/S10's TC8.5 fix was re-verified (see S8's row). | Done | 5 |
+| S10 | As a user, I want to ignore an item on a list, so that it stops appearing in my normal packing view without deleting it. | Every item row (PO/temp/permanent) has an "Ignore" text button; clicking it sets that item ignored in a new, independent `packing-ignored-items-v1` store (keyed by listId+itemId, parallel to and separate from the existing checked-state store) and hides that row in place (no rebuild); checked/customization state is untouched and unaffected by ignoring, same guarantee as S5's hide/re-show. **Cross-story requirement (decided 2026-08-26 sprint 5 sanity check, applies to S6/S7's already-shipped bulk controls):** ignored items are excluded both from S6/S7's select-all/deselect-all *effect* and from their "is everything checked" *label computation* — an ignored item can't be forced to a state by a bulk action and can't block or force a list's (or the global) control's label, consistent with "stops appearing in my normal packing view." **[Same root cause as S8's TC8.5 defect, 2026-08-26 — FIXED and re-verified alongside it, closed]:** ignoring a temp item was found to leave an identical orphaned entry in `packing-ignored-items-v1` after reload — empirically confirmed by tester, not just the theoretical risk flagged during this story's own testability review. Fixed and re-verified together with S8's TC8.5 (same fix, same commit) — see S8's row and test-plans/S8-add-temp-item.md's "Re-verification" section for full evidence. | Done | 5 |
+| S11 | As a user, I want to view all items I've ignored, so that I can review or reconsider them later. | A dedicated "Ignored items" `<details>` section, placed after all list sections, default **collapsed** (unlike S2's main lists, which default expanded — this is a secondary/review-later feature); lists every item with `ignored:true` across all lists, grouped by list, regardless of that list's current S5 visibility (an ignored item shows here even if its list is currently hidden); refreshed whenever ignored state changes. Confirmed buildable exactly as stated — ignored-state tracking is fully independent of `visibleListIds` (separate storage key/concern, same pattern as S5-S7), so the panel simply iterates every list unconditionally, no architectural obstacle. Formal pass 6/6 clean, no defects; sprint 5 closed 2026-08-26 once S8/S10's TC8.5 fix was re-verified (see S8's row). Note: this row describes S11's original standalone-panel delivery; S17 (sprint 6) later relocates this panel into the new Tools menu — this row stays historically accurate to what actually shipped and was tested here, per S17's own process note. | Done | 5 |
+| S12 | As a user, I want to unignore an item, so that it returns to its normal list. | From the S11 panel, each entry has an "Unignore" button; clicking it clears that item's ignored flag and un-hides its original `<li>` in its list — the checkbox never moved, so its prior checked/unchecked state is already correct with no extra bookkeeping; persists via `packing-ignored-items-v1`. Exact original position guaranteed for free, not just "should work" — ignoring never removes an `<li>` from the DOM, only toggles its `hidden` attribute in place (same mutate-in-place principle as S2/S5-S7), so the node never moves and unignoring is a positional zero-op; applies identically to PO, permanent, and temp items. Formal pass 7/7 clean, no defects; sprint 5 closed 2026-08-26 once S8/S10's TC8.5 fix was re-verified (see S8's row). | Done | 5 |
 | S13 | As a user, I want the app to use a dark color scheme, so that it's easier on the eyes and matches the look of the PO's other projects. | Entire app uses the PO's established dark palette, reusing these exact values verbatim (no new colors invented): page background `#1a1a1a`; card/list-section background `#2a2a2a`; border `#555` (single value, not the originally-floated `#444`–`#555` range — see technical notes); body text `#ddd`; links/headers/buttons accent `#4da6ff`; muted/secondary text `#999`. `:root`'s `color-scheme` changed from `light dark` to `dark` (prevents native checkboxes/UA form controls from following OS light-mode preference against the forced dark palette). Applies across all existing UI, including S5-S7 controls (visibility panel, per-list and global check-all/uncheck-all buttons). Checked items use the palette's muted `#999` as text color (replacing the current `opacity: 0.55` dim treatment, which fails WCAG AA at ~4.27:1) combined with the existing `line-through`, landing at ~5.05:1 (passes AA) — concrete, testable via computed style rather than a fuzzy visual check. Dark-only by default; no light/dark toggle (PO asked for a color scheme, not a toggle — see QUESTIONS.md). Scope confirmed CSS-only (`style.css`); `index.html` needs no changes. No functional/behavioral change to any existing story. | Done | 3 |
 | S14 | As a user, I want the app to have a proper home-screen icon (a suitcase emoji), so that it looks like a real app when I save it to my phone's home screen instead of showing a generic browser icon. | A `manifest.json` is created and linked from `index.html` via `<link rel="manifest">`; its icon is an SVG containing the 🧳 emoji as centered text (no build step/image tooling required — SVG icons are natively supported by manifest.json on Android/Chrome); an `apple-touch-icon` `<link>` tag is also added in `index.html` for iOS "Add to Home Screen" reliability; manifest's `theme_color` and `background_color` are set to `#1a1a1a` to match S13's dark palette; a PNG fallback (in case SVG doesn't render well on older iOS) is explicitly a follow-up, not required for MVP; no change to existing app functionality — purely additive. | Done | 4 |
 | S15 | As a user, I want to specify my trip length in days, so that the app can auto-calculate quantities for items that scale with trip length (e.g. underwear, socks). | User can input/select a trip length in days somewhere in the UI; **default 7 (one week) before the user sets a value** (resolved 2026-08-26, see QUESTIONS.md — avoids rendering zero rows on first load); persists via a new `packing-trip-length-v1` localStorage key (plain number) across reloads. Items flagged `scalesWithTripLength:true` (hardcoded in the list definitions — underwear and socks only) render as **N individual checkable rows** (one per day, e.g. `socks-1`..`socks-N`), not a single item with a quantity badge — **resolved 2026-08-26** (developer's call per original AC): preserves partial-progress tracking (e.g. "3 of 5 pairs packed"), reuses 100% of existing per-item infrastructure (checkbox, bulk actions, ignore) at zero marginal cost. All other current MVP items (shirts, pants, shorts, hoodie, shoes; all toiletries; all electronics) remain fixed quantity, a single row, unaffected. Changing trip length recalculates immediately, no reload: shrinking removes the highest-numbered rows in place, growing adds new unchecked rows; a row's prior checked value reappears automatically if trip length shrinks then grows back to a prior length (relies on checked-state storage's existing tolerance for currently-not-rendered items, same property already exercised by S5/S10's hide mechanics). Trip-length changes are a 4th recompute trigger for a scaling list's S6/S7 dynamic label (rows added/removed by a trip-length change must recompute that list's — and the global — "is everything checked" label, not just the existing item-checkbox/bulk-click/visibility triggers). | Not Started | 6 |
-| S16 | As a user, I want weather-based packing recommendations, so that I get list suggestions relevant to my destination's weather. | Scope confirmed by PO (2026-08-26): **domestic (US) destinations only for now** — app looks up weather at a user-specified US destination via a client-side, keyless call using veather's proven pattern (OpenStreetMap Nominatim geocoding + api.weather.gov forecast); based on the result, app recommends a weather-based list; still no backend needed. **Design constraint (PO-mandated):** the geocoding/forecast lookup must sit behind a single, small abstraction (e.g. one "get forecast for destination" function/module) so that swapping in a worldwide provider (e.g. open-meteo.com) later, if international support becomes relevant, is a localized change inside that one function — not a rewrite of calling code. No international support is being built now; this is a design constraint on the US-only implementation, not a second implementation path. Still **blocked on PO supplying the actual weather-based list content** — main will notify the team when the PO is ready to provide it; not ready to estimate or sanity-check until that content exists. | Not Started | Backlog |
+| S16 | As a user, I want weather-based packing recommendations, so that I get list suggestions relevant to my destination's weather. | **Content delivered 2026-08-26 — unblocked, full AC below supersedes the placeholder scope note beneath it.** Scope confirmed by PO: **domestic (US) destinations only for now** — app looks up weather at a user-specified US destination via a client-side, keyless call using veather's proven pattern (OpenStreetMap Nominatim geocoding + api.weather.gov forecast), behind a single small abstraction function (PO-mandated design constraint, unchanged) so a future worldwide-provider swap stays localized. Three new list entries in `LISTS` (content in BACKLOG.md's "Current List Contents" above), each flagged `weatherTriggered: true` (new list-level field, parallel in spirit to S15's item-level `scalesWithTripLength`): **RAIN**, **COLD**, **SNOW** (Snow's content is Cold's 7 items + Snow's own 4 unique after dedup = 11, hardcoded literally — no runtime composition engine, per PO's explicit simplification instruction; same content-authoring approach as S21's Skiing). **Destination input + fetch:** a text input lives inside S17's reserved "Location & weather" Tools sub-section (this is what finally builds that reserved slot out); destination persists in a new `packing-destination-v1` string key (separate concern, separate key, same pattern as every prior storage decision). A fetch runs automatically whenever the destination changes (**resolved 2026-08-26, tester/main: on blur, not per-keystroke** — avoids a fetch-per-character storm) and once on page load if a destination is already saved (so a returning user gets auto-show without re-typing) — no manual "refresh" button required for MVP (developer's call whether to add one anyway, non-blocking). On fetch failure (network down, geocoding finds nothing, etc.): no auto-show fires, silently — logged via **`console.warn`, not `console.error`** (resolved 2026-08-26, tester/main: preserves this app's established zero-`console.error`-events convention, which every prior formal test pass has asserted against), no user-facing error UI, consistent with this app's existing minimal-messaging precedent (S8's empty-name no-op). **Trigger definitions — resolved 2026-08-26 (developer's sanity check, confirmed against real live `api.weather.gov` payloads from two locations, not guessed):** "rainy day" and "snow day" are classified by text-matching `(period.shortForecast + ' ' + period.detailedForecast).toLowerCase()` against `/rain|shower/i` (rain) and `/snow|flurr|blizzard/i` (snow) respectively — confirmed as exactly what veather's own shipped code does for this same classification. **`probabilityOfPrecipitation.value` is explicitly NOT the trigger signal** — verified against real data that it doesn't cleanly separate rain from non-rain days (a "Mostly Sunny" day showed 4-14%, a "Slight Chance Rain Showers" night showed exactly 15%, a "Chance Showers And Thunderstorms" day showed 40% — no clean threshold exists); fine to still surface the number for display/UI purposes if desired, just never as the boolean trigger. "Cold day" is any forecast day whose high temperature is 32°F or below (reads "doesn't get above 32°F" literally — 32 itself counts) — **critical implementation detail, required not optional (developer's sanity check, a genuine load-bearing catch):** NWS forecast periods alternate day/night (e.g. "Thursday" then "Thursday Night", distinguished by `isDaytime: true/false`), and a night period's `temperature` field is that night's LOW, not a day's high — Cold's trigger evaluation MUST filter to `isDaytime === true` periods specifically, or a mild day with a cold overnight low could incorrectly trigger Cold (or vice versa). **Rain/Snow's own trigger evaluation, by contrast, checks every period regardless of `isDaytime`** (developer's own implementation call, adopted as non-blocking) — day and night precipitation both reasonably answer "should I pack rain/snow gear," and it's simpler than adding a day-only filter that only Cold strictly needs. **Auto-show mechanism — decided directly, reuses 100% of S5's existing visibility infrastructure, zero new visibility architecture:** a weather list's checkbox in the "Show/hide lists" picker is not a separate control from any other list's — when a forecast fetch completes and finds a trigger condition true, the app calls the exact same visibility-change path a manual checkbox click already uses (adds the list id to `visibleListIds` if not already present, persists via the existing `packing-visible-lists-v1` key, ticks the checkbox). **Real, necessary refactor identified by developer's sanity check, required not optional (same shape of gap S18's `deleteItem`/`updateRowHidden` extraction hit):** today this logic is a private closure defined inline inside `init()`, wired only to the picker's own checkboxes — there is no existing shared, callable path yet. Must be promoted to a named function, e.g. `setListVisible(listId, visible)`, encapsulating the push/splice-`visibleListIds` + save + flip-`section.hidden` + update-empty-state/global-label sequence, called from both the picker checkbox's own change handler and the new weather-trigger evaluation code. Also needs a new `visibilityCheckboxesByListId` map (parallel to `itemRowsByListId`), populated when each picker checkbox is built in `buildListPickerOptions()`, since no DOM reference to those checkboxes is retained anywhere today — `setListVisible` needs it to flip `.checked` on the right checkbox from outside that checkbox's own change event. Confirmed no persistence-timing race between the manual-toggle and auto-show paths (JS is single-threaded; both funnel through the one shared function mutating/saving the same live array) — a settled non-issue, not something implementation needs to guard against. **One-directional nudge, exactly like S17's `anyIgnored`/`anyDeleted` auto-expand precedent:** auto-show only ever adds a weather list to `visibleListIds`, never removes one, even if a later re-fetch finds the trigger no longer true — "don't fight the user" applies here identically to the panel-auto-expand precedent it's modeled on; a user can always manually uncheck a weather list themselves, same as any other list. **Cold/Snow suppression, resolved per PO's own suggestion:** when evaluating triggers, if Snow's condition is true, skip auto-triggering Cold's checkbox specifically (Snow's content is already a superset, so auto-showing both is redundant clutter) — but this only ever suppresses the *auto-trigger*, never touches Cold's checkbox if it's already checked for any reason (manual click or an earlier auto-trigger), consistent with the one-directional "never remove" rule above. Weather lists are ordinary, always-manually-toggleable picker entries regardless of fetch/trigger state — a user can check Rain anytime for planning purposes even with no destination set; the weather engine, when data exists, additionally may auto-check, never gates or restricts manual toggling. **Default-visibility fallback, decided directly (necessary architecture consequence, not optional):** `loadVisibleListIds()` has three synthesized-default branches today (missing key, JSON parse failure, parsed-but-not-an-array), all currently returning "all list ids" — **generalized per developer's sanity-check finding: the `weatherTriggered`-exclusion applies to all three branches consistently, not just the literal missing-key case** (the same "no rhyme or reason to force-show" logic applies equally to a corrupted/malformed stored value as to a genuinely-missing one). Every other (static/activity) list keeps defaulting to visible, unchanged, in all three branches. **Factory Reset (S20) amendment, decided directly, small addendum to already-Done AC, not a reopen of S20's status:** Factory Reset also clears the new `packing-destination-v1` key, consistent with its existing "back to exactly the pristine first-load state" philosophy — same cross-reference pattern S10 used to additively extend S6/S7 without reopening them. | Not Started | 9 |
+| S17 | As a user, I want a "Tools" menu near the top of the page that gathers secondary/settings-style features (show/hide lists, ignored items, and — once built — trip length and weather), so that the main packing-list UI stays clean and these features are easy to find instead of buried at the bottom of the page. | **New/re-scoped story, 2026-08-26 — supersedes the narrower "auto-expand ignored panel" fix logged earlier today (see QUESTIONS.md); this is now the resolution to that PO discoverability report.** A single "Tools" button lives in the page header, near the `<h1>` title (top of page, not bottom), always visible regardless of list collapse/visibility state. Clicking "Tools" toggles a dropdown panel open/closed, reusing the exact same open/close interaction already established by S5's existing checkbox-panel dropdown — not a new modal-overlay pattern, keeping the app's existing plain-HTML/CSS/JS interaction vocabulary consistent (resolved directly, delegated UX-detail authority, not escalated). **"Not a modal" made concrete (main, 2026-08-26, resolving tester's testability-review item 4):** no full-viewport backdrop/overlay element is added; page content outside the panel remains clickable/scrollable while the panel is open (no focus trap); the panel sits in normal document flow anchored near the header, not `position: fixed` centered on the viewport — an objective structural check, not a visual judgment call. The Tools panel is structured as labeled sub-sections (a heading plus that sub-section's existing content each), not a flat control list — establishes the container pattern S15/S16 slot into later without re-architecting Tools itself. At launch, Tools contains exactly two sub-sections: **"Show/hide lists"** — S5's existing checkbox-panel list-picker content, relocated here (same behavior/persistence, `packing-visible-lists-v1` unaffected), removed from its current standalone top-of-page position — Tools is its only home now, not a second entry point alongside the old one (resolves PO's "maybe" to yes, for information-architecture consistency — splitting secondary controls between Tools and a separate location would undercut the PO's stated "keep the main UI clean" goal). **Relocation scope corrected (main, 2026-08-26, resolving tester's testability-review item 1 — supersedes "verbatim" below):** only the reusable checkbox `<ul>` content moves into this sub-section — S5's own `<details>`/`<summary>Show lists</summary>` disclosure wrapper does NOT come along; Tools' own open/close state is the only collapse layer here now. Opening Tools reveals the checkboxes directly in one click, not two — a redundant nested "Show lists" trigger directly under a "Show/hide lists" heading would read as a bug and undercut this story's own discoverability goal. And **"Ignored items"** — S11's existing ignored-items panel, relocated here verbatim (same markup/behavior/persistence, `packing-ignored-items-v1` unaffected, S12's unignore mechanics and exact-position guarantee unaffected), removed from its current standalone bottom-of-page position, same "one home, not two" rule. (Unlike "Show/hide lists" above, "Ignored items" genuinely does keep its own inner `<details>`/`.open` state — that's what the auto-expand behavior below toggles.) Adds auto-expand-when-non-empty behavior (`anyIgnored` reused to set `.open`) so opening Tools for any reason surfaces ignored items automatically if there are any — **wording correction, 2026-08-26 (developer's S17 sanity check):** this is net-new code, not a relocation of already-shipped behavior. S11's original delivery defaults collapsed with no auto-expand (see S11's own row/AC, shipped and now mid formal-test-execution as-is); the earlier-logged narrow auto-expand fix (see QUESTIONS.md, marked Superseded) was *decided* but never actually *built* before being folded into this larger story. This is where that decision first lands in code, alongside the relocation — not a carry-over of existing behavior. Tools button is a plain text button labeled "Tools," no new icon/image asset (consistent with the app's zero-build-step, no-new-dependency precedent to date); S13's dark palette applies to the button and panel exactly as it already does to S5's current dropdown — reuse, no new colors. Reserved (not built yet) sub-sections for **"Trip length"** (S15) and **"Location & weather"** (S16) will be added by their own future stories using this same sub-section container pattern — no placeholder/stub UI required now for content that doesn't exist yet. Regression guarantees: relocating S5's and S11's controls is a container/placement change only — no change to either's persistence keys, checkbox-panel semantics, unignore mechanics, or the no-DOM-move exact-position guarantee already established for ignore/unignore; S2's collapse behavior for the three main lists is unaffected (Tools and its sub-sections are structurally independent of the lists' own `<details>` elements). Process note: this reopens S5's and S11's UI placement, but their own BACKLOG.md rows stay historically accurate and untouched until this story is actually implemented and formally tested (S11's original delivery is still mid formal-test-execution as of this writing). Binding constraint regardless of sequencing: no edits to `script.js`/`index.html`/`style.css` until sprint 5's in-flight formal S8-S12 Playwright pass concludes (pass or defect report) — don't move the target mid-run. **Formal pass 2026-08-26: 14/14 PASS, zero defects; full regression suite 121/121 clean (including the three stale-selector fixes S17's relocation caused).** One implementation detail flagged during the formal pass (TC17.11 — nested `.ignored-panel` renders on `--bg-page` instead of `--bg-card` post-relocation) ratified directly by main as a confirmed intentional call, not an open item — see the S17 implementation technical note above. | Done | 6 |
+| S18 | As a user, I want to delete an item from a list, so that I can remove things I don't want to see at all anymore — stronger than ignoring — while still being able to get PO/permanent items back if I change my mind. | **New story, 2026-08-26, PO requirement relayed by main — split into S18/S19/S20, see technical notes below for the full split rationale.** Every item row gets a "Delete" button, available regardless of source (po/permanent/temp) and regardless of where the item is currently displayed — **decided directly (scrum-master, same UX-detail authority tier as prior S5/S7/S17 calls):** this means the button appears both on the main list row AND on that item's entry in the existing "Ignored items" panel (S11/S17), not just the main list — a user shouldn't have to unignore something first just to delete it. **PO/permanent items:** clicking Delete sets that item deleted in a new, independent `packing-deleted-items-v1` store (shape `{listId:{itemId:true}}`, parallel to and separate from `packing-ignored-items-v1`, same pattern) and hides its row in place (`hidden = true`) — the `<li>` is never removed from or moved within the DOM, same mutate-in-place guarantee S10 already established for ignoring. Checked-state and ignored-state underneath are completely untouched — if a previously-ignored (or checked) item gets deleted then later restored (S19), it comes back exactly as it was, not reset. Does not modify the hardcoded `LISTS` definition or `packing-permanent-items-v1` — deleting is a visibility-filtering layer only, same architecture tier as ignoring, not an un-save (that's Factory Reset's job, see S20). **Temp items:** clicking Delete removes the item outright — spliced out of `list.items`, its `<li>` removed from the DOM, its entry dropped from `itemRowsByListId` — no `packing-deleted-items-v1` entry is ever written (mirrors S8's "never written to any storage key" and the TC8.5 fix's precedent of keeping temp state out of shared persisted objects entirely); no recovery entry exists or is needed, consistent with temp items' existing all-in-memory, vanishes-on-reload lifecycle. **Cross-story requirement, decided directly (same authority tier as S10's original ignored-exclusion decision):** a deleted item is excluded from S6/S7's select-all/deselect-all effect and "is everything checked" label computation, exactly like an ignored item already is — `isListFullyChecked`/`isScopeFullyChecked`/`setAllChecked` gain a second skip condition (deleted) alongside the existing ignored one; deleting is a strictly stronger removal than ignoring, so the same exclusion applies at least as strongly. **Cross-story requirement, decided directly:** an item that is both ignored AND deleted appears only in S19's "Deleted items" panel, not in the existing "Ignored items" panel — `refreshIgnoredPanel()`'s filter gains a deleted-exclusion alongside its existing ignored-only inclusion, so a deleted item disappears from the Ignored panel the moment it's deleted (its ignored flag stays true underneath, unaffected — it just isn't the panel currently surfacing it). No confirmation dialog on individual delete, for any source — decided directly (PO explicitly scoped confirmation to S20's two reset actions only); po/permanent recoverability via S19, and temp items' inherently low-stakes session-only nature, are why an individual delete doesn't need one. **Formal pass 2026-08-26: 9/9 PASS, zero defects** (part of a combined 27/27 across S18+S19+S20); TC18.6 independently re-proves the dual-state fix (ignore→delete→disappears from Ignored panel live, flag stays true underneath) rather than taking developer's self-verification on its word. | Done | 7 |
+| S19 | As a user, I want to view and restore items I've deleted, so that I can get back a PO or permanent item I removed by mistake or changed my mind about (temp items are never recoverable, per S18). | New "Deleted items" sub-section inside S17's Tools panel — third sub-section, positioned after "Ignored items," structured the same way that one is: its own `<details class="deleted-panel">`/`<summary>Deleted items</summary>` (not a flat `<h2>`-only sub-section like "Show/hide lists" — this one has live per-entry content to disclose, so it needs its own toggle state the same way "Ignored items" does). Lists every item with a `packing-deleted-items-v1` entry of `true`, grouped by list (mirrors `refreshIgnoredPanel()`'s exact grouping shape: one group per list with entries, a heading, a `<ul>` of entries), regardless of that list's current S5 visibility (same guarantee S11 already provides for ignored items) — never includes temp items, since S18 guarantees none are ever marked deleted. Each entry has a "Restore" button; clicking it clears only that item's `packing-deleted-items-v1` flag — checked-state and ignored-state are completely untouched (S18's core guarantee), so a restored item reappears exactly wherever its other state already puts it: back in the main list if not ignored, or back in the Ignored Items panel if still flagged ignored underneath. Exact original position guaranteed for free, same "mutate `hidden` in place, never move/rebuild the `<li>`" principle S10/S12 already established — a row's `hidden` attribute now derives from ignored-OR-deleted, so restoring just re-evaluates that and flips it if nothing else is still hiding the row. **Auto-expand-when-non-empty — decided directly (main explicitly delegated this "for consistency"):** yes — same one-directional behavior as the Ignored panel (a `anyDeleted` flag mirrors `anyIgnored`, forces `.open = true` when non-empty, never forces it back closed), for the identical discoverability reasoning that made this worth building for S17 in the first place; a structurally identical recovery panel should behave consistently. Default collapsed otherwise; refreshed whenever deleted-state changes (item deleted, item restored via this panel, or either S20 reset action runs). Regression guarantee: purely additive alongside "Show/hide lists" and "Ignored items" — no change to either's persistence, mechanics, or exact-position guarantees; S2's per-list collapse and S17's Tools open/close stay structurally independent of this new sub-section too. **Formal pass 2026-08-26: 9/9 PASS, zero defects** (part of the combined 27/27); TC19.4 independently re-proves the restore-side half of the dual-state round trip (ignore→delete→restore correctly reappears in the Ignored Items panel, not the main list). | Done | 7 |
+| S20 | As a user, I want two one-click reset actions — restoring just the original items I've deleted, or wiping everything back to a fresh install — so that I can undo small mistakes or start completely over without manually toggling every item. | New "Reset options" sub-section inside S17's Tools panel — fourth sub-section, after "Deleted items" (placement decided directly, same authority tier as S17's own sub-section ordering): a plain `<h2>Reset options</h2>` heading (no inner disclosure needed — unlike "Ignored items"/"Deleted items," this sub-section has no per-item list to hide, so it follows "Show/hide lists"' flat `<h2>`-only pattern) plus two buttons. **"Restore original items":** clears `packing-deleted-items-v1` entries only for items whose *current* `source === 'po'` (checked live against `LISTS`, not a stored tag on the deleted-state entry itself, consistent with this project's "separate concerns, minimal special-casing" pattern) — leaves checked-state, ignored-state, `packing-permanent-items-v1`, and `packing-visible-lists-v1` completely untouched, exactly as the PO specified; a restored po item's visibility respects its other state exactly like S19's individual Restore. **Ratified 2026-08-26 (main, resolving tester's testability-review item A):** "Restore original items" live-updates the DOM immediately, no reload — the app's default "always mutate live" precedent applies here same as everywhere else; Factory Reset's reload approach (below) is a carve-out specific to that action's own risk profile, not a pattern this action also follows. **"Factory reset":** clears `packing-state-v1`, `packing-ignored-items-v1`, and `packing-deleted-items-v1` entirely, AND removes every permanent item both from `packing-permanent-items-v1` (cleared) and from each list's in-memory `items` array — restoring the app to exactly the pristine 3-list, PO-items-only, all-unchecked, nothing-ignored-or-deleted first-load state; any current temp items are also discarded outright. **Also clears `packing-visible-lists-v1` — decided directly (PO explicitly left this open, "a minor detail I'll leave to you/developer"):** "back to exactly the pristine 3-list first-load state" is read literally, and pristine first-load state is all 3 lists visible (missing key already defaults to all-visible per S5) — leaving a previously-hidden list still hidden would contradict Factory Reset's own "exactly pristine" framing. Implementation may achieve this via a full re-render rather than in-place DOM surgery — acceptable specifically because, unlike every other mutate-in-place action in this app, collapse state isn't persisted at all today (every fresh page load already force-opens every list per S2), so a full rebuild introduces no new regression risk the way it would have for S6/S7's bulk actions back in sprint 2. Both actions require a `window.confirm()` before executing (explicit PO ask) — cancelling leaves every relevant storage key byte-for-byte unchanged; confirming proceeds immediately with no further prompt; exact confirm wording is developer's implementation call (same tier as S14's manifest-schema details). Both buttons stay visible/enabled at all times regardless of whether there's currently anything to reset — decided directly, consistent with S7's existing zero-lists-displayed precedent ("clicking it in that state remains a no-op, unchanged from today") — not disabled/hidden based on current state, avoiding a second layer of conditional UI nobody asked for. **Formal pass 2026-08-26: 9/9 PASS, zero defects** (part of the combined 27/27); full regression baseline 154/154 clean across every suite, including S17's own script updated for the expected 4-sub-section count (S18-S20 filled its two reserved slots — not a regression). | Done | 7 |
+| S21 | As a user, I want four new activity-specific packing lists (Hiking, Beach, Milly, Running) plus a Skiing list, so that I have ready-made checklists for trips beyond the original 3 general-purpose lists. | New PO content, 2026-08-26 (relayed by main alongside S16's, split into its own story since it's architecturally identical to S1 — more `LISTS` entries, zero new code paths — not the real nuance S16 carries). Five new static/activity lists, content in BACKLOG.md's "Current List Contents" above: **HIKING**, **BEACH**, **MILLY** (PO's dog — "Milly" is a proper name, not a category; decided directly, no special-casing needed, it's just `name: 'Milly'` rendered exactly like `name: 'Clothes'`, same list-title treatment as everything else), **RUNNING** (all four verbatim PO content, no composition), and **SKIING** (composes Snow, which composes Cold — PO's explicit simplification instruction: author the fully flattened, deduplicated item array directly as Skiing's own hardcoded `LISTS` entry, no runtime composition/inheritance engine; content = Snow's 11 flattened items + Skiing's own 11 PO-listed items = 22 total). **Dedup verification requested by PO, done directly (scrum-master, cross-checked against Snow/Cold's own flattened set):** no name-collision exists — "boots" (Skiing's own; ski boots, worn with bindings) and "snow boots" (inherited from Snow; general winter footwear) are genuinely distinct real-world items despite the shared substring, not a duplicate needing dedup; every other item across Skiing/Snow/Cold is a unique string. All five lists are ordinary, always-manually-toggleable entries in the "Show/hide lists" picker exactly like Clothes/Toiletries/Electronics — none are `weatherTriggered` (that flag is exclusive to S16's Rain/Cold/Snow); Skiing sharing content with Snow/Cold is a content-authoring fact only, invisible at runtime — no shared-state, no live link between the two list definitions once authored. Fully reuses every existing piece of per-list infrastructure at zero marginal cost (S2 collapse, S6 per-list bulk control, S8-S12/S18-S20's full item lifecycle, S5/S17's visibility picker) — same "zero code changes needed" guarantee S9's original promotion design already established for new items generally, just applied here at the list level instead of the item level. | In Review | 8 |
+| S22 | As a user, I want the "Show/hide lists" picker to stay easy to scan even with many lists, so that adding activity/weather lists doesn't make the picker unwieldy. | **New backlog candidate, 2026-08-26 — not committed to any sprint, PO explicitly framed this as optional ("your call, not required").** With S16/S21 landing, the picker scales from 3 checkboxes to 11 (3 updated + 5 static/activity + 3 weather-triggered). PO floated grouping (e.g. "trip essentials" / "activities" / "weather") as a usability aid; **scrum-master's recommendation (flagged to main for a product-priority call, not decided unilaterally the way the smaller S16/S21 UX details were):** ship S16/S21 with the existing flat checkbox list unchanged for now — zero new UI structure, lowest risk, fastest path to unblocking the actual weather feature — and treat grouping as a separate, later polish pass once the PO has hands-on time with the flat 11-item picker and can say whether it actually feels unwieldy in practice, rather than presupposing it will. Deliberately not bundled into S16/S21's already-substantial scope. | Not Started | Backlog |
+| S23 | As a user, I want bulk controls in the Tools sub-sections that don't have one yet, so that I don't have to toggle every list/ignored item/deleted item one at a time. | **New story, 2026-08-26 — main investigated `script.js` directly first and confirmed all three gaps are real: no bulk visibility control exists in "Show/hide lists" (`buildListPickerOptions` only builds per-list checkboxes), and no bulk unignore/restore exists in "Ignored items"/"Deleted items" (only per-row buttons).** Three controls, one per sub-section — same "same rigor as prior batches" review before implementation. **(1) "Show/hide lists":** a single dynamic "Select all"/"Deselect all" button, exact same pattern as S6/S7's dynamic label (label reads "Deselect all" if every list's visibility checkbox is currently checked, else "Select all"; clicking forces every list to the resulting end state), positioned before the checkbox list in that sub-section (mirrors S7's own global-control placement above its scope). **Decided directly (main's suggestion, adopted as-is):** does NOT special-case `weatherTriggered` lists in either direction — an explicit bulk "Select all"/"Deselect all" click is unambiguous manual intent and applies to all 11 lists uniformly, unlike the automatic default-visibility fallback (S16), which does exclude weather lists specifically for first-time users with no signal yet. Recomputes from 3 event sources: each individual picker checkbox's own change handler, this button's own click, and S16's weather-auto-show nudge (once S16 ships) — **sequencing dependency, not optional:** this control should be built calling the same shared `setListVisible(listId, visible)` function S16's sanity check already identified as a required refactor (see S16's AC/technical notes), so the recompute wiring lives in one central place for every caller, not duplicated; building this before S16 would mean doing that exact refactor twice or risking a conflicting parallel edit to the same private closure. One save call for the whole bulk action (`saveVisibleListIds()` once, not once per list), mirroring `setAllChecked`'s existing one-save-per-bulk-click precedent. **(2) "Ignored items":** an "Unignore all" button clearing every currently-ignored item's flag in one action, across every list, all sources shown in that panel today (po/permanent via `ignoredState`, AND temp via `item.ignored` — the panel already displays ignored temp items per `isIgnored`'s existing source-branching, so "all" must match what's actually visible in the panel, not silently exclude temp items) — iterates every currently-ignored item and calls the existing `setIgnored(listId, item, false)` per item (that function already branches correctly on source internally, no new branching needed here), then one combined UI update (un-hide each affected row, one `refreshIgnoredPanel()` call, recompute S6/S7 labels for every affected list) rather than repeating a full refresh cycle per item — implementation-level batching suggestion, not a hard requirement. **(3) "Deleted items":** a "Restore all" button clearing every currently-deleted item's flag in one action, across every list — po/permanent sources only (temp items are never tracked in `packing-deleted-items-v1` at all per S18, so none can ever appear here; no source-branching nuance needed, simpler than (2)). **Distinct from S20's "Restore original items" — do not conflate the two:** S20's action only restores currently-`source:'po'` deleted items (leaves a promoted-then-deleted permanent item deleted); this story's "Restore all" restores every deleted item regardless of current source (po AND permanent) — a strictly broader action living in a different sub-section. **Decided directly for all three (main's suggested defaults, adopted as-is):** no `window.confirm()` on any of them — unlike S20's two reset actions (PO explicitly asked to gate those), all three of these are non-destructive/reversible in the same direction their individual per-row equivalents (Ignore/Delete/Unignore/Restore, and simple visibility toggling) already are without confirmation; restorative bulk actions in particular are the lowest-stakes bulk actions in the app, and "Deselect all" lists is non-destructive too (hiding never touches underlying checked/ignored/deleted state, per S5's original guarantee). All three buttons stay always-visible/enabled regardless of current state, same as S7's/S20's precedent — a no-op click on an empty/fully-toggled scope is harmless, not disabled/hidden. Both (2)'s and (3)'s buttons live inside their panel's `<details>` content, positioned before the grouped per-list entries (same placement logic as (1)), rendered unconditionally even when the panel's own empty-state message is showing. | Not Started | 10 |
+
+**Technical notes (S1 CR / S16 / S21 / S22, new PO content batch, scrum-master scoping, 2026-08-26):**
+Large batch relayed by main with explicit "same rigor as S17/S18-20" instruction — real
+architectural nuance here (weather-triggered visibility, content flattening, a network-dependent
+fetch), not just content, so scoped as four items rather than folded into one story.
+
+**Split rationale:** (1) S1's CR — content-only, near-zero risk, identical shape to the S6/S7
+CR precedent (reopen the shipped row directly with CR notation rather than mint a new number,
+since the *behavior* AC is unchanged, only the literal content is). (2) S21 — five new lists,
+architecturally identical to S1 (more `LISTS` entries, zero new code paths); split from S1's CR
+because it's new scope, not a correction to already-shipped scope, but kept just as low-risk.
+(3) S16 — the actual weather engine (finally unblocked): a genuine network dependency, real
+trigger-definition ambiguity Developer needs to resolve against live data, and a real
+visibility-architecture decision (the one-directional auto-show nudge). This is the one item in
+the batch that deserves a real design conversation, not a quick nod. (4) S22 — the picker-
+grouping question PO explicitly left optional; logged as a parked candidate rather than decided
+into this batch, so a real usability call isn't rushed alongside three items that are either
+pure content or already load-bearing enough on their own.
+
+**Sequencing confirmed by main, 2026-08-26 (was a recommendation, now locked; full breakdown —
+S1 CR/S21/S16/S22 — reviewed with no overrides):** two sprints, not one, split by risk flavor
+rather than by "arrived together" — same
+reasoning that split S15 out of S8-S12 and S18-S20 into their own clean slice originally.
+**Sprint 8 = S1 (CR) + S21** — pure content, ships fast, minimal review needed. **Sprint 9 =
+S16** — the weather engine, given room for its own focused sanity check + testability check
+without being rushed alongside a content-only batch. S15 (trip-length, still parked) stays
+behind both, unaffected.
+
+**Decisions made directly, none needing PO escalation** (full reasoning inline in S16/S21's AC
+above; logged in QUESTIONS.md): weather lists reuse S5's visibility mechanism entirely rather
+than getting a separate architecture (one-directional auto-show nudge, mirrors S17's
+auto-expand precedent exactly); Cold suppressed only at the auto-trigger step when Snow also
+fires, never overriding an already-checked box; the picker's missing-key default excludes
+`weatherTriggered` lists specifically (a necessary consequence, not really optional); Factory
+Reset (S20, already Done) gets a small addendum clearing the new destination key, same
+cross-reference pattern S10 used against S6/S7 without reopening them; "Milly" needs no special
+display-casing; the Skiing/Snow "boots" vs. "snow boots" dedup check PO asked for came back
+clean, no collision. **One item deliberately NOT decided here, left for Developer's sanity
+check:** the exact NWS field(s)/matching approach for "rainy day" and "snow day" — PO explicitly
+said not to guess field names now, have Developer check the real response shape against
+veather's existing fetch code first.
+
+**Nothing here needs PO escalation** beyond what's already been given — flag any of the above if
+you'd rather override, same standing invitation as every prior batch.
+
+Developer sanity check + tester testability check both requested now for all of S1(CR)/S16/S21
+(S22 is parked, not being built, so nothing to check yet) — not sequenced one after another, no
+active formal-test run to avoid disturbing.
+
+**Technical notes (sprint 8, developer sanity check + tester testability check, 2026-08-26):**
+Confirmed rubber stamp, as expected. Developer grepped `script.js`/`style.css`/`index.html` for
+any hardcoded assumption about exactly 3 lists (list-count checks, hardcoded ids in CSS
+selectors) — found zero; every existing per-list mechanism already iterates `LISTS`/`list.items`
+generically, so this really is just literal-array edits, no code path touched. Independently
+re-verified (not taken on scrum-master's word) the Skiing/Snow/Cold arithmetic and dedup:
+Cold=7, Snow's "7+5-1=11" and Skiing's "11+11=22" both reconcile exactly against the literal
+arrays; scanned every new/updated list for internal near-duplicates beyond what was already
+caught (Milly's "leash"/"long leash", the three CPAP-* items, etc.) — nothing further found.
+Confirmed cross-list name reuse (e.g. "water bottles" across Hiking/Running/Skiing) is a
+non-issue regardless of overlap, since every persisted store keys by `{listId:{itemId:...}}` —
+ids only need uniqueness within one list, never across lists. Tester's testability check
+likewise confirms S1/S21 as clean, direct rewrites of S1's own already-proven "exact items/order"
+test pattern against the new literals — no gaps. **No blockers on either side — locking sprint
+8 now.**
+
+**Technical notes (sprint 8 implementation + self-verification, developer, 2026-08-26):**
+Implemented exactly per the locked AC - pure `LISTS` literal-array edits in `script.js`, zero
+other code touched (confirmed by the sanity check above and re-confirmed here: no diff outside
+the `LISTS` definition). Clothes/Toiletries/Electronics replaced verbatim with the new content
+(11/29/11 items respectively, including the late "canker sore patches" addition placed after
+"flossers"); five new entries appended to `LISTS` for Hiking (9)/Beach (10)/Milly (29)/Running
+(9)/Skiing (22), each following the exact same `{id, name, items:[...]}` shape as the original
+three - Milly's `name: 'Milly'` renders via the same `<summary>`/list-title path as every other
+list, no branching. Self-verified with a new dedicated script,
+`c:\tmp\pw-test\vacking-tests-sprint8.js`: **16/16 pass** - all 8 lists render in the correct
+order with exact content/counts; every existing per-item/per-list mechanism (S3/S4 checked-state
+persistence, S2 collapse, S6 per-list bulk control, S10/S18 ignore+delete, S5/S17 visibility
+picker, S7 global control) verified working against the new content and against a brand-new S21
+list (Skiing, Milly) with zero special-casing required, exactly as predicted; also confirmed the
+PO-waived orphaned-old-id case is genuinely harmless - manually injecting a `packing-state-v1`
+entry keyed by the now-gone `"shoes"` id causes no error and renders no phantom row on reload.
+Full regression sweep across every prior suite (`vacking-tests.js`, `vacking-tests-s13.js`,
+`vacking-tests-s6-s7-v2.js`, `vacking-tests-s8-s12-formal.js`, `vacking-tests-s17.js`,
+`vacking-tests-s18-s20.js`, plus `vacking-tests-s14.js` and the TC8.5-fix script which stayed
+fully clean) traced every single failure back to the exact same root cause - hardcoded old list
+counts/names/ids (`"shoes"`, `"shorts"` no longer exist; 3 lists is now 8; 34 total items is now
+130) that this CR explicitly superseded - zero unexplained or novel failures found anywhere.
+These old scripts' content assumptions will need updating for their own future runs (tester's
+territory, same handling as every prior content/relocation change - S6/S7's CR, S17's
+relocation). Status set to `In Review` on S1/S21 - Tester's formal pass grants `Done`, per the
+established pattern.
+
+**Technical notes (sprint 9, developer sanity check + tester testability check, 2026-08-26):**
+Developer's findings folded directly into S16's AC above (NWS field-matching resolved against
+real live payloads, the Cold day/night bug, the `setListVisible`/`visibilityCheckboxesByListId`
+refactor requirement, the three-branch fallback generalization) — see that row for full detail,
+not repeated here. Tester's testability check gave S16 the deep-scrutiny treatment it needed:
+network calls mocked via Playwright's `page.route()` against the real field names developer's
+dig surfaced (`shortForecast`/`detailedForecast`/`probabilityOfPrecipitation.value`/
+`temperature`/`isDaytime`) — no automated-test precedent to defer to from veather itself, so
+this is genuinely new tooling ground for this project, not a reused pattern. All five items
+scrum-master flagged in the original testability-check request got a dedicated TC. Two open
+items surfaced and ratified directly (tester + main, no further debate needed): destination
+input fetches on blur, not per-keystroke (avoids a fetch-per-character storm); fetch failures log
+via `console.warn`, not `console.error` (preserves this app's established zero-`console.error`
+convention, asserted by every prior formal pass) — both folded into S16's AC above, no test-case
+rewrites needed. **No blockers on either side — locking sprint 9 now.**
+
+**Technical notes (S18-S20, new PO requirement — "Delete" feature, scrum-master scoping, 2026-08-26):**
+New PO requirement relayed by main, with explicit instruction to scope it with the same rigor as
+the S6/S7 reopen and S17 (developer sanity check + tester testability check before
+implementation, not a quick patch) — this touches persisted data the user cares about.
+
+**Split rationale (scrum-master's call, main left it open):** three stories, not one, mirroring
+this project's established S8-S12 granularity (one story per independently-testable capability)
+rather than S17's single-story treatment (S17 was a pure relocation of two *already-shipped*
+features into a new container — genuinely one slice; this is net-new data-model behavior, closer
+in shape to S8-S12's item-lifecycle work). S18 (delete the mechanic) stands alone as a complete,
+testable slice — a user could delete items with zero UI to recover them and that would already be
+a coherent (if incomplete) feature. S19 (view + restore) is *not* split further the way S11/S12
+were, deliberately: unlike ignore/unignore, where "view" alone had standalone value (review a list
+of ignored items without necessarily acting on it), a "Deleted items" panel with no restore button
+would be close to pointless — the two are tightly coupled enough here that testing one without the
+other doesn't produce a meaningful independent checkpoint, so combining them avoids manufacturing
+an artificial seam. S20 (the two reset actions) is its own story because it has no precedent in the
+S8-S12 pattern at all (genuinely new capability, different confirm-before-executing UX, different
+blast radius/risk profile than anything else in the app) and could ship or slip independently of
+S18/S19 without either side caring.
+
+**Cross-story design decisions made directly (scrum-master authority, same tier as the S5/S7/S10/
+S17 UX-detail precedents already logged in QUESTIONS.md — none of these needed PO input; see
+QUESTIONS.md for the paper-trail entries):**
+1. Delete is available from the Ignored Items panel too, not just the main list row.
+2. An item that's both ignored and deleted shows only in the new Deleted Items panel while deleted
+   (ignored flag stays true underneath, unaffected — it resurfaces in the Ignored panel on Restore
+   if still ignored).
+3. No `window.confirm()` on individual item delete (PO scoped confirmation to the two reset
+   actions only).
+4. Deleted Items panel gets the same auto-expand-when-non-empty behavior as Ignored Items, for
+   consistency (main explicitly delegated this one).
+5. "Factory reset" also clears `packing-visible-lists-v1` (main explicitly delegated this one too)
+   — read literally against "back to exactly the pristine 3-list first-load state."
+6. Both S20 reset buttons stay always-visible/enabled regardless of current state (no
+   disable-when-nothing-to-reset layer) — same precedent as S7's zero-lists-displayed default.
+7. Sub-section ordering/placement inside Tools: Show/hide lists, Ignored items, Deleted items,
+   Reset options, in that order — Deleted items follows Ignored items since they're the same kind
+   of recovery panel; Reset options goes last since it's the highest-blast-radius, least-frequently-
+   used content.
+
+**Nothing here needed PO escalation** — every open question in the PO's own request was either
+already answered by the PO directly (confirmation scope, delete's universal availability) or
+explicitly delegated to scrum-master/developer ("your call," "I'll leave to you/developer"). Main,
+please flag if any of the seven decisions above should be overridden — same standing invitation as
+every prior batch of scrum-master UX-detail calls this session.
+
+**Sequencing confirmed by main, 2026-08-26 (was a recommendation, now locked):** sprint 7 =
+S18-S20 (this feature), ahead of S15 (trip-length) — a fresh, explicit PO ask reasonably takes
+priority over S15, which has no urgency and was already sitting parked with no deadline. Main
+also reviewed and approved all seven delegated decisions above with no overrides. S16 stays
+parked pending PO weather-list
+content, unaffected either way.
+
+Developer sanity check + tester testability check both requested now (not sequenced one-after-
+another this time — no active formal-test run to avoid disturbing, unlike the S17/sprint-5
+overlap). Not yet locked; awaiting tester's testability check (developer's sanity check is in —
+see technical note directly below).
+
+**Technical notes (S18-S20, developer sanity check, 2026-08-26):** No blockers, design/
+feasibility discussion only, `script.js`/`index.html`/`style.css` untouched so far. Confirmed the
+proposed `isDeleted`/`setDeleted` pattern (mirrors `isChecked`/`isIgnored` exactly: item-object
+param, branch on `source === 'temp'` for in-memory-only, else a `packing-deleted-items-v1`
+lookup) is correct and consistent; `isListFullyChecked`/`isScopeFullyChecked`/`setAllChecked`
+each get `isDeleted(listId, item)` as a second skip condition alongside the existing `isIgnored`
+one - three mechanical call sites. `refreshIgnoredPanel()`'s filter becomes `isIgnored(...) &&
+!isDeleted(...)` - one line, confirms the AC's dual-state decision above is directly
+implementable as stated.
+
+**Real correctness catch, folded into S18/S19's AC (this note supersedes the AC's original
+vaguer "flips it back" framing for restore):** today, Ignore/Unignore set `li.hidden`/
+`row.hidden` unconditionally, safe only because nothing else can hide a row. Once Delete exists,
+a row can be hidden for two independent reasons at once (ignored, deleted); S19's individual
+Restore and S20's "Restore original items" both clear the deleted flag only, and if either then
+set `hidden = false` unconditionally, a still-ignored-underneath item would incorrectly reappear
+in the main list - a direct, live violation of S19's own "reappears... in the main list if not
+ignored, or back in the Ignored Items panel if still ignored" clause. **Required fix, now part of
+S18's AC, not left to developer's unilateral implementation call:** row-hidden state must be
+computed by a single shared helper (`row.hidden = isIgnored(list.id, item) || isDeleted(list.id,
+item)`), called from every mutating path (ignore, unignore, delete, both restore paths) and from
+`createItemRow`'s initial `li.hidden = ...` at creation time (currently ignore-only, needs the
+OR) - no handler is allowed to set `hidden` directly from a hardcoded boolean anymore. Confirmed
+narrower than "audit everything": the Ignored panel's own Unignore button has no live bug as-is,
+since the dual-state decision already guarantees a deleted item never renders there to begin
+with - the shared helper still gets used there too, for consistency, but it wasn't a live risk.
+Also folded in: every mutating action (ignore/unignore/delete/restore/either reset) must refresh
+*both* the Ignored and Deleted panels unconditionally, not reason per-case about which one needs
+it (e.g. deleting an item from inside the Ignored panel removes it from that panel and must add
+it to the Deleted one in the same action) - same "cheap and foolproof over clever" precedent as
+the existing `updateListControlButton`+`updateGlobalControlButton` pairing already used
+everywhere else in this codebase.
+
+**Factory Reset implementation, resolved (this note replaces S20's original "may achieve via a
+full re-render" language with a concrete decision):** confirmed the AC's collapse-state reasoning
+is correct (`details.open` is hardcoded at build time for both S2's lists and S17's Tools panel,
+never read from storage, so a rebuild reopens/recloses exactly like a real reload already does -
+zero new regression there). But a second, separate risk applies: `init()` is only ever invoked
+once today and assumes it's building into an empty container; calling it a second time would
+append duplicate list sections/duplicate Tools panels alongside the old ones, and every
+module-level DOM cache (`sectionsByListId`, `itemRowsByListId`, `listControlButtons`,
+`globalControlButton`, `ignoredPanelContent`, `ignoredPanelDetails`, and S19's new
+deleted-panel equivalents) would still point at the old, now-orphaned nodes - a quiet
+write-into-a-detached-element bug, not a loud duplicate-DOM one. **Decided: Factory Reset does
+NOT call `init()`/re-render in place.** It clears the five relevant storage keys, then calls
+`window.location.reload()` - re-runs the exact same, already-proven load-time init path from a
+clean JS context, zero risk of stale cache references or duplicate DOM, no new teardown code to
+write or get subtly wrong, and arguably better UX for an irreversible, confirm-gated wipe (a
+visible reload communicates "this really happened," unlike an in-place rebuild that could look
+like nothing happened without close inspection). **Confirmed 2026-08-26 (main, resolving tester's
+testability-review item B):** since this is a genuine full page reload, the Tools panel (and
+every list's collapse state) ends up closed/default post-reset automatically, exactly like any
+fresh first load — not a behavior that needs separate handling or its own code path, same as
+list-collapse state already isn't special-cased for reload today. "Restore original items" needs
+none of this - it's pure per-item flag-clearing via the same mutate-in-place pattern as everything else, no
+reload/rebuild question there.
+
+Two implementation-level calls developer is making directly (non-blocking, same "developer's own
+call" tier as prior precedents like S14's exact manifest schema details, flagged here so they're
+deliberate, not accidental - no objection, no change requested): "Delete" button goes last in
+each row's button order (badge, Save-if-temp, Ignore, Delete); exact `window.confirm()` wording
+(e.g. "Restore all deleted original items?" / a fuller factory-reset warning naming exactly what
+gets erased and that it can't be undone).
+
+No blockers. Ready to implement once this locks and tester's testability check is in.
+
+**Technical notes (S18-S20, tester testability check, 2026-08-26):** S18 and S19 confirmed
+testable with no AC gaps — both modeled tightly on S10/S11/S12/S17's already-shipped, already-
+proven patterns, so almost every case is a direct analog of an existing passing test. Test plans
+drafted: test-plans/S18-delete-item.md, test-plans/S19-view-restore-deleted-items.md,
+test-plans/S20-reset-options.md. S20 surfaced two genuine AC-level open items, both ratified by
+main directly (folded into S20's AC above): (A) "Restore original items" must live-update the
+DOM immediately with no reload — the AC's original wording didn't make explicit that Factory
+Reset's reload carve-out is scoped to that action alone, risking a misread that both reset
+actions reload; now stated explicitly. (B) Factory Reset closing the Tools panel (and resetting
+every list's collapse state) is correct and needs no special handling — an automatic consequence
+of it being a genuine full page reload, confirmed directly with tester, no test-case changes
+needed since test-plans/S20-reset-options.md's TC20.4/TC20.8 were already written to these
+readings. No blockers remain on either developer or tester's side — **locking sprint 7 now.**
+
+**Technical notes (S18-S20 implementation + self-verification, developer, 2026-08-26):**
+Implemented exactly per the locked AC and the sanity-check findings above. `script.js`: new
+`isDeleted`/`setDeleted` mirror `isChecked`/`isIgnored` exactly (item-object param, branch on
+`item.source === 'temp'`); `isListFullyChecked`/`isScopeFullyChecked`/`setAllChecked` each gained
+`isDeleted(...)` as a second skip condition alongside the existing `isIgnored(...)` one;
+`refreshIgnoredPanel()`'s filter became `isIgnored(...) && !isDeleted(...)`. **The row-hidden fix
+folded into the AC as binding (not left as developer's unilateral call):** a new shared
+`updateRowHidden(list, item)` helper computes `row.hidden = isIgnored(...) || isDeleted(...)` and
+is called from every mutating path (ignore, unignore, delete, restore, "Restore original items")
+instead of any handler hardcoding `true`/`false` — verified this actually matters, not just
+theoretical, via TC S19.2 below. New `deleteItem(list, item)` is the single shared delete code
+path, called identically whether "Delete" is clicked on a main-list row or on that item's entry
+inside the Ignored-items panel (S18's decision #1): temp items get spliced out of `list.items` +
+`itemRowsByListId` and their `<li>` removed from the DOM outright (no `packing-deleted-items-v1`
+entry ever written); po/permanent items get a `packing-deleted-items-v1` entry and
+`updateRowHidden`. New `buildDeletedPanel()`/`refreshDeletedPanel()` mirror
+`buildIgnoredPanel()`/`refreshIgnoredPanel()` closely, own `<details class="deleted-panel">`,
+own auto-expand via `anyDeleted` (one-directional, identical to the Ignored panel's), distinct
+class names throughout (`.deleted-group`/`.deleted-items`/`.deleted-content`/
+`.deleted-empty-state`) paired with shared CSS rules alongside their `.ignored-*` equivalents -
+same "own class + shared rule" precedent as `.empty-state`/`.ignored-empty-state`, avoiding the
+kind of selector collision caught during sprint 5. `buildToolsPanel()` gained two more
+sub-sections in the PO-specified order (Show/hide lists, Ignored items, Deleted items, Reset
+options): "Deleted items" (own disclosure, like "Ignored items") and "Reset options" (flat
+`<h2>`, like "Show/hide lists" - no per-item list to hide there). `restoreOriginalItems()`
+iterates every list's items live, clearing `packing-deleted-items-v1` only for entries whose
+*current* `item.source === 'po'`, then live-updates via the same `updateRowHidden`/panel-refresh
+pattern as everything else - no reload, per the ratified decision. `factoryReset()` clears all
+five relevant storage keys (`packing-state-v1`, `packing-ignored-items-v1`,
+`packing-deleted-items-v1`, `packing-permanent-items-v1`, `packing-visible-lists-v1`) then calls
+`window.location.reload()` - per the developer sanity check's specific recommendation, this
+sidesteps needing any new DOM-teardown/module-cache-reset code entirely (a real reload re-runs
+the exact same, already-proven load-time init path from a clean JS context), and also means no
+explicit in-memory `list.items` splice is needed for permanent items - the reload achieves the
+AC's "removes every permanent item from each list's in-memory items array" requirement
+implicitly, since a fresh page load rebuilds `LISTS` from the now-empty
+`packing-permanent-items-v1`. Both reset buttons live in `buildResetControls()`, each gated by a
+`window.confirm()` with concrete wording (developer's call, as delegated): "Restore all deleted
+original items? This won't affect anything else." / "Factory reset: this will erase all checked,
+ignored, and deleted state and remove every item you've added or saved permanently. This cannot
+be undone. Continue?" `style.css`: `.deleted-panel` joined the shared card-style/summary
+selectors alongside `.tools-panel`/`.packing-list`/`.ignored-panel`; new `.reset-controls` flex
+row (same pattern as `.global-controls`/`.list-controls`, wraps on narrow widths). Self-verified
+with a new dedicated script, `c:\tmp\pw-test\vacking-tests-s18-s20.js`: **18/18 pass** - Delete
+button present on every row; PO/permanent delete hides in place (no DOM removal) and persists;
+checked/ignored state underneath completely untouched by delete; an item both ignored+deleted
+shows only in the Deleted panel; temp-item delete removes it outright with zero storage trace,
+even before any reload; deleted items excluded from S6/S7 bulk force-actions; Delete works from
+inside the Ignored panel and moves the entry to the Deleted panel; Deleted panel auto-expands
+when non-empty; **TC S19.2, the specific case the sanity check flagged as a real risk: restoring
+a still-ignored deleted item reveals it in the Ignored panel, not the main list** (row stays
+hidden, entry moves from Deleted panel to Ignored panel) - confirms the `updateRowHidden` fix is
+load-bearing, not just theoretical; restoring a not-ignored deleted item correctly reveals it in
+the main list; exact original position preserved through a delete+restore cycle; "Restore
+original items" restores only po-sourced deleted items (a deleted permanent item stays deleted),
+leaves `packing-permanent-items-v1` untouched, live-updates with no navigation; Factory Reset:
+cancelling the confirm leaves every storage key byte-for-byte unchanged, confirming wipes all 5
+keys and reloads to the exact pristine 7/17/10-item, all-unchecked, nothing-ignored-or-deleted,
+all-3-lists-visible state; both reset buttons stay visible/enabled even with nothing to reset.
+Full regression baseline re-run clean: `vacking-tests.js` (S1-S4) 25/25, `vacking-tests-s13.js`
+12/12, `vacking-tests-s6-s7-v2.js` 24/24, `vacking-tests-s8-s12-formal.js` 38/38 (both of the
+latter two evidently already updated by tester's S17 pass to open Tools first before reaching the
+relocated controls - no staleness hit this time), `vacking-tests-s14.js` 8/8, the TC8.5 fix's own
+script 6/6 - all fully clean. **Expected, non-regression staleness in my own S17 self-
+verification script** (not tester's): `vacking-tests-s17.js`'s TC17.4/TC17.13 now report 4
+sub-sections instead of the 2 that existed when that script was written - correct, since S18-S20
+legitimately added "Deleted items" and "Reset options" into the exact reserved slots S17's own AC
+anticipated ("Reserved... sub-sections for Trip length/Location weather will be added by their
+own future stories using this same container pattern" - S18-S20, not S15/S16, ended up being the
+ones that actually exercised that reservation first). Every other S17 assertion in that script
+(placement, toggle, structure, not-a-modal, S5/S6/S7/S11 regressions, palette, console) still
+passes clean, confirming no actual regression, just a stale expected-count in my own earlier
+script. Status set to `In Review` (not `Done`) on all three rows - Tester's formal pass is what
+grants `Done`, same established pattern as every prior story.
+
+**Technical notes (S17, superseded and re-scoped — real PO follow-up, 2026-08-26):** Originally logged
+today as a narrow "auto-expand the ignored-items panel" fix (see prior QUESTIONS.md entry, now
+superseded — folded into this larger story rather than pursued standalone, per main's direction). New PO
+direction supersedes it: introduce a "Tools" menu near the top of the page housing secondary/
+settings-style features — PO explicitly named trip length (S15, not yet built), location + weather (S16,
+not yet built, still blocked on PO list content), ignored items (S11), and "maybe" show/hide lists (S5).
+Scoped with the same rigor as the S6/S7 redesign reopen per main's direction: full new AC above, developer
+sanity check requested (in progress as of this note), tester testability check to follow once sprint 5's
+in-flight formal S8-S12 pass concludes — deliberately not interrupting that active run to also draft a new
+testability pass right now; scrum-master's sequencing call, flagged to main for override if desired.
+Modeled as a new story that absorbs S5's/S11's relevant UI rather than reopening their rows directly
+(scrum-master's call, per main's explicit either/or) — keeps both stories' current shipped/in-review AC
+historically accurate and untouched while this is only a plan, especially since S11's original delivery is
+still mid formal-test-execution right now. Three UX-detail questions resolved directly (delegated
+authority, same level as prior S5/S7 edge-case calls, not escalated to PO): dropdown/panel (not modal)
+reusing S5's existing interaction pattern; full replacement of S5's/S11's current standalone locations (not
+an added shortcut); plain text "Tools" button in the header, no new icon asset. S5's "maybe" resolved to
+yes for IA consistency. See QUESTIONS.md for the paper-trail entry. **Sequencing recommendation to main
+(not yet locked):** sprint 6 = S17 only (container + relocation of S5/S11) as its own clean,
+independently-testable slice; S15 (trip length) becomes sprint 7, once Tools actually exists for its UI to
+live inside — mirrors the same clean-slice reasoning that split S15 out of sprint 5 originally, rather than
+re-combining two different complexity flavors (a structural IA change vs. a new data-model feature) into
+one sprint. Firm constraint regardless of final sequencing: no `script.js`/`index.html`/`style.css` edits
+until sprint 5's formal S8-S12 Playwright pass concludes — don't move the target mid-run.
+
+**Technical notes (S8/S10 defect from sprint 5 formal test pass, 2026-08-26):** Tester's formal
+S8-S12 Playwright pass: **37/38 PASS** (S8 9/10, S9 7/7, S10 8/8, S11 6/6, S12 7/7). Full
+regression baseline re-run clean: S1-S4 25/25, S13 12/12, S6/S7-v2 24/24, S14 8/8 — zero
+collateral regression from sprint 5's changes to shared bulk-action/label code. One defect,
+TC8.5: checking (or ignoring, S10) a temp item persists a stale entry into
+`packing-state-v1`/`packing-ignored-items-v1` keyed by its ephemeral id, never cleaned up on
+reload even though the temp item itself correctly vanishes — a genuine violation of S8's existing
+"never written to any storage key" clause, not a new AC decision. Root cause (tester, read
+directly from `script.js`): the checkbox `change` handler in `createItemRow()` is generic across
+every item `source` and unconditionally calls `setChecked()`/`setIgnored()`, which persist
+immediately; nothing ever prunes the entry afterward since temp items are never reconstructed
+from storage on reload (unlike permanent items). Same root cause independently confirmed in S10's
+ignored-state store — previously an open, non-blocking question from S10's own testability
+review, now verified as a real, reproducible defect (not just theoretical — the temp-id scheme
+guarantees no future collision, so impact is unbounded storage growth over the app's lifetime,
+not a correctness/collision risk). Logged directly as an open defect against S8's row
+(cross-referenced on S10's), not routed to main/PO — an implementation-completeness issue, same
+handling as the S11 `.empty-state`/`.ignored-empty-state` collision developer caught during its
+own sprint-5 regression pass. Separate, **not** a defect (tester scored Pass,
+documentation-precision note only): S12's `setIgnored()` clears a flag by setting it to `false`
+rather than deleting the key — functionally identical since `isIgnored()` checks truthiness; no
+BACKLOG.md AC change needed since S12's row doesn't overclaim key deletion, left to tester's own
+call whether test-plans/S12-unignore-item.md's wording needs tightening. **Sequencing (code-change
+gate lifted 2026-08-26 — Tester's formal pass is done):** Developer fixes TC8.5 (and its S10
+equivalent) first, small and well-scoped; then moves to S17 (Tools menu) implementation once the
+developer sanity-check exchange on that story is settled. Sprint 5 stays open — S8-S12 remain `In
+Review` — until this fix lands and Tester re-verifies TC8.5 specifically. Full repro
+steps/raw output: test-plans/S8-add-temp-item.md (Defect section), test-plans/S10-ignore-item.md
+(related-finding note).
+
+**Technical notes (TC8.5 fix, developer, 2026-08-26):** Implemented and self-verified. Design
+call (no on-disk record of a prior scrum-master ruling was found when this pickup started —
+flagged to main; proceeded on the option that's actually required by S8's own unmodified AC
+wording, "never written to any storage key," rather than a write-then-prune approach): temp
+items (`source:'temp'`) are now kept out of the shared `state`/`ignoredState` objects entirely,
+not written in and cleaned up later. `isChecked`/`setChecked`/`isIgnored`/`setIgnored` now take
+the item object (not just its id) and branch on `item.source === 'temp'` — for temp items they
+read/write `item.checked`/`item.ignored` directly on the in-memory item object instead of
+touching `packing-state-v1`/`packing-ignored-items-v1` at all, so there is zero trace in either
+key even *before* reload, not just after. All call sites updated (`isListFullyChecked`,
+`isScopeFullyChecked`, `setAllChecked`, `createItemRow`'s checkbox/ignore handlers,
+`refreshIgnoredPanel`'s filter + unignore handler) — same behavior as before for po/permanent
+items, zero change to their code path. One consequence this surfaced, not previously documented
+anywhere: S9's "Save" (promote-to-permanent) handler must now migrate a temp item's in-memory
+`checked`/`ignored` value into the persisted stores at the moment `source` flips to
+`'permanent'` — otherwise a checked-then-saved item would silently look unchecked again on the
+next reload, a worse regression than TC8.5 itself. Added and verified (see below); no AC change
+needed since S9's existing "behaves identically to an original PO item" clause already implies
+this. Self-verified via a new dedicated script
+(`c:\tmp\pw-test\vacking-tests-tc8.5-fix.js`, 6/6 pass): checked temp item leaves zero trace in
+`packing-state-v1` pre-reload; ignored temp item leaves zero trace in
+`packing-ignored-items-v1` pre-reload; both gone from storage post-reload too; original PO item
+checked-state write-through/reload-persistence unaffected (regression check); a
+checked-then-Saved temp item correctly stays checked after reload (the new S9-migration case).
+Also re-ran tester's actual formal script, `c:\tmp\pw-test\vacking-tests-s8-s12-formal.js`:
+**38/38 pass** (TC8.5 now passes; the S10-equivalent orphan-check `[INFO]` line now reads
+`undefined`/`undefined` instead of `true`/`true`). Full regression baseline re-run also clean:
+S1-S4 25/25, S13 12/12, S6/S7-v2 24/24, S14 8/8 — zero collateral regression from the
+`isChecked`/`setChecked`/`isIgnored`/`setIgnored` signature change. Status intentionally left at
+`In Review` on S8/S10 below — per the sequencing already agreed, this stays until Tester
+formally re-verifies TC8.5 (and the S10 orphan) against the actual fix, not self-declared Done
+by developer. Handing off to Tester/Scrum Master now; moving on to S17 implementation in the
+meantime per main's sequencing.
+
+**Design decision for the TC8.5 fix (scrum-master, 2026-08-26 — superseded same day, see
+note below before reading this as current):** Developer's fix ticket carried an open fork —
+keep temp items' checked/ignored state out of the shared `state`/`ignoredState` objects
+entirely (Option A), vs. let them write in as today but prune temp-id entries immediately
+before each object is persisted (Option B — note: labeled "prune pre-save" here originally;
+main's later message relabels the *branch-on-item-object* approach as "Option B" and the
+*prune-at-persist* approach as "Option A" — see superseding note, which uses main's labels).
+Originally decided here: prune-at-persist, for a narrower blast radius (zero changes to any
+existing read call site — checkbox render, S6/S7's label helpers, S11's panel — only the
+`saveState()`/`saveIgnoredState()` persist functions would change, filtering out temp-id
+entries immediately before each `localStorage.setItem()` call).
+
+**Superseded, 2026-08-26 (main):** this decision and Developer's independent implementation
+work raced against each other because of the stall — Developer read `BACKLOG.md` before this
+note landed and, in good faith, built the other option: `isChecked`/`setChecked`/`isIgnored`/
+`setIgnored` (and every call site: `isListFullyChecked`, `isScopeFullyChecked`, `setAllChecked`,
+the ignored-items panel, `createItemRow`) now branch on `item.source === 'temp'` and keep a temp
+item's checked/ignored value on the in-memory item object itself, never writing it into
+`state`/`ignoredState` at all — plus a necessary S9 promotion-time migration step to carry that
+in-memory value into the persisted stores at the moment a temp item is saved permanent (so a
+checked-then-saved item doesn't silently revert to unchecked on reload). Self-verified: 6/6
+targeted assertions plus a full regression re-run at 38/38, including TC8.5 itself now passing.
+Main's call: **ship Developer's already-built, already-verified version as-is** — the
+blast-radius cost this ticket's original reasoning was trying to avoid has already been paid
+and proven safe by the regression pass, so reverting and rebuilding the prune-at-persist
+version now would be pure rework with no remaining benefit. Recorded here transparently rather
+than quietly rewritten to look like the original decision was followed — the paper trail should
+show what actually happened (a good-faith parallel design fork caused by the stall, not a
+one-sided override). Applies identically to S10's `packing-ignored-items-v1` equivalent (same
+root cause, same fix, same code path).
+
+**Technical notes (S17 implementation + self-verification, developer, 2026-08-26):** Implemented
+exactly per the locked AC. `script.js`: `buildListPicker()` replaced with
+`buildListPickerOptions(onVisibilityChange)`, returning just the `<ul class="list-picker-options">`
+with no `<details>/<summary>` wrapper of its own (that wrapper - `.list-picker` - no longer
+exists anywhere); new `buildToolsPanel(onVisibilityChange)` builds
+`<details class="tools-panel"><summary>Tools</summary>` with two `.tools-subsection` children -
+"Show/hide lists" (an `<h2>` heading + the relocated `<ul>`) and "Ignored items" (S11's
+`buildIgnoredPanel()` output relocated verbatim, own `<summary>Ignored items</summary>` intact,
+no redundant extra heading added on top of it since the summary already reads as this
+sub-section's label). **Resolves Tester's testability-review open item on heading level:** `<h2>`
+was chosen over `<h3>` specifically to avoid skipping a level - the page's only other heading is
+`<h1>Packing List</h1>`, and S11's own ignored-content already uses `<h3>` one level down for its
+internal per-list groupings (Clothes/Toiletries/Electronics), so `<h2>` keeps h1 > h2 (Tools
+sub-section) > h3 (per-list group) consistent instead of jumping straight from h1 to h3.
+`init()` now does `document.querySelector('header').appendChild(toolsPanel)`
+instead of appending the old picker/ignored-panel into `#lists`. Auto-expand implemented as
+net-new code in `refreshIgnoredPanel()` (a new `ignoredPanelDetails` module-level reference,
+captured in `buildIgnoredPanel()`): whenever a refresh finds `anyIgnored === true`, forces
+`ignoredPanelDetails.open = true`; deliberately never forces it back to `false` (a one-directional
+nudge, not an auto-collapse, so it never fights a state the user set intentionally). `style.css`:
+`header` is now `display:flex; justify-content:space-between; align-items:flex-start` so Tools
+sits next to `<h1>`; `.tools-panel` added to the shared card-style selector alongside
+`.packing-list`/`.ignored-panel` (same border/background/radius, S13 palette reused verbatim, no
+new colors); `.tools-subsection`/`.tools-subsection h3` add sub-section spacing; the nested
+`.ignored-panel` gets `background: var(--bg-page)` (one shade darker than the Tools card) purely
+so it reads as a visually distinct sub-panel rather than a seam - still one of the 6 approved
+palette values, nothing new. **Ratified, 2026-08-26 (main, on Tester's formal-pass flag,
+TC17.11):** confirmed as a deliberate, sensible implementation call, not an open item needing
+further review or PO escalation — a nested sub-panel reading visually distinct from the
+top-level Tools card is normal UI hierarchy, it stays within the 6 approved S13 hexes, and it
+changes no functionality. No further action needed; this note closes the item. "Not a modal" is
+satisfied by construction (native `<details>`: no
+backdrop element ever created, `position: static` always, page stays interactive/scrollable
+outside the panel) rather than by extra code - confirmed via computed style, not just visual
+inspection. Self-verified with a new dedicated script,
+`c:\tmp\pw-test\vacking-tests-s17.js`: **19/19 pass** - header placement + old-locations-removed,
+plain-text "Tools" trigger, open/close toggle (default collapsed), the not-a-modal structural
+checks, both sub-sections' exact shape (no nested disclosure under "Show/hide lists"; verbatim
+`<summary>`/`<details>` under "Ignored items"), one-click reveal of the checkboxes, S5's
+visibility-toggle behavior/persistence unchanged from the new location, S10's checked-state
+independence unchanged, **S7's hidden-list label-exclusion regression re-proven through the
+relocated toggle** (old TC7.6's scenario, new location), **S11's "shows ignored items from a
+hidden list" regression re-proven through the relocated toggle** (old TC11.4's scenario, new
+location), auto-expand firing and surviving a Tools close/reopen cycle, unignore's exact-position
+guarantee (checked via the row's own `hidden` property directly, not `.isHidden()`, since
+Playwright's `.isHidden()` also reflects the *list's* separate S5 hidden state and would
+conflate the two), reload persistence (Tools' own open state is not persisted, matching S5's/
+S11's pre-S17 precedent; relocated visibility/checked state is), and S2's list-collapse
+independence from Tools. Zero console/pageerror throughout. Full regression baseline: `vacking-
+tests.js` (S1-S4) 25/25 and `vacking-tests-s14.js` 8/8 both fully clean (neither touches the
+relocated controls); `vacking-tests-tc8.5-fix.js` 6/6 clean (confirms zero interaction between
+this story and the TC8.5 fix). **Expected, intentional breakage - not a regression:**
+`vacking-tests-s13.js` (TC13.12's regression re-run) and `vacking-tests-s6-s7-v2.js` (from TC7.6
+onward) both fail on `locator('details.list-picker')` timeouts, and `vacking-tests-s8-s12-
+formal.js` fails trying to click the ignored panel's `<summary>` directly - all three are stale
+selectors assuming the old standalone locations, which the AC explicitly requires removing (S17's
+own "one home, not two" rule). `vacking-tests-s6-s7-v2.js` gets to TC7.5 clean first (24
+assertions covering the exact-same checked-state/label logic these later TCs also exercise,
+just without touching the picker) before hitting the expected wall, and `vacking-tests-s17.js`'s
+S17.10/S17.11 independently re-verify those specific TCs' underlying scenarios through the new
+location - so this is confirmed to be a selector-staleness issue, not an actual functional
+regression, same handling as S6/S7's CR invalidating TC6.1/TC7.1 previously. Tester will need
+updated selectors for anything touching the relocated controls when writing S17's formal test
+plan (flagged directly to Scrum Master/Tester already). Status set to `In Review` (not `Done`) -
+per the established pattern, that's Tester's formal pass to grant, not developer
+self-declaration.
 
 **Technical notes (sprint 5, developer follow-up confirmations, 2026-08-26):**
 Answered the 5 items tester's testability check surfaced (all folded into the

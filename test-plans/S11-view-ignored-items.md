@@ -51,11 +51,50 @@ Not yet implemented. Depends on S10.
 
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC11.1-TC11.6 | Pending — plan finalized against developer's self-verified build (2026-08-26), formal Playwright execution not yet run | | | |
+| 1 | TC11.1 | `node vacking-tests-s8-s12-formal.js` (see below) | Panel exists, collapsed by default, no navigation | count 1, `open` false->true on click, URL unchanged | Pass |
+| 1 | TC11.2 | same run | Lists every ignored item, grouped by list | 3 items across 3 correct `.ignored-group h3` headings (Clothes/Toiletries/Electronics) | Pass |
+| 3 | TC11.3 | same run | Reflects current state live, no reload | Count 3->4 immediately after ignoring one more, panel already open | Pass |
+| 2 | TC11.4 | same run | Shows ignored items regardless of S5 visibility | Item still listed after its list is hidden via S5 | Pass |
+| 4 | TC11.5 | same run | `.ignored-empty-state` "No ignored items.", distinct from `.empty-state` | Text exact match; both classes coexist as 2 distinct DOM elements | Pass |
+| - | TC11.6 | same run | Zero console/pageerror opening/closing repeatedly | `[]` | Pass |
 
-**Overall verdict:** Not yet executed — plan is fully finalized with concrete
-selectors, ready for formal execution next session.
+**Overall verdict: PASS (6/6 test cases).** Executed 2026-08-26 via
+Playwright (Edge, channel `msedge`, headless) against the actual
+`index.html`/`script.js` on disk. Zero defects found. Full regression
+baseline re-run clean: S1-S4 25/25, S13 12/12, S6/S7 v2 24/24, S14 8/8.
+Notably confirmed the exact same-page coexistence of `.empty-state` (S5) and
+`.ignored-empty-state` (S11) that motivated giving S11 its own class during
+developer's regression pass — no selector collision, both independently
+present and correctly toggled.
 
 ## Commands run and output
 
-(To be filled in at execution time.)
+Script: `c:\tmp\pw-test\vacking-tests-s8-s12-formal.js` (covers S8-S12 in one
+run), executed with:
+
+```
+cd /c/tmp/pw-test && node vacking-tests-s8-s12-formal.js
+```
+
+Raw output (S11 portion):
+
+```
+[PASS] TC11.1 - details.ignored-panel count=1 (expect 1); open on fresh load=false (expect false); after clicking summary, open=true (expect true); URL unchanged: true (before="file:///C:/Users/d-david.m.sheldon/OneDrive%20-%20afs.com/Documents/vibeCode/vacking/index.html", after="file:///C:/Users/d-david.m.sheldon/OneDrive%20-%20afs.com/Documents/vibeCode/vacking/index.html")
+[PASS] TC11.2 - .ignored-group h3 headings: ["Clothes","Electronics","Toiletries"] (expect Clothes/Toiletries/Electronics); .ignored-items li count=3 (expect 3); entries text: "socksUnignore | soapUnignore | steam deckUnignore"
+[PASS] TC11.3 - after ignoring one more item ("pants") with panel already open, no reload: .ignored-items li count=4 (expect 4); text includes "pants": true
+[PASS] TC11.4 - Electronics list hidden via S5=true (expect true); ignored panel still lists "steam deck" despite its list being hidden: true
+[PASS] TC11.5 - .ignored-empty-state text="No ignored items." (expect "No ignored items."); .ignored-empty-state count=1, .empty-state count=1 (both expect 1, coexisting); confirmed distinct DOM elements: true
+[PASS] TC11.6 - console/pageerror across all S11 scenarios: [] (expect none)
+```
+
+Full regression baseline re-run (unmodified prior scripts), all clean:
+
+```
+cd /c/tmp/pw-test && node vacking-tests.js        -> 25/25 passed
+cd /c/tmp/pw-test && node vacking-tests-s13.js    -> 12/12 passed
+cd /c/tmp/pw-test && node vacking-tests-s6-s7-v2.js -> 24/24 passed
+cd /c/tmp/pw-test && node vacking-tests-s14.js    -> 8/8 passed (own TCs)
+```
+
+Screenshot evidence: `c:\tmp\pw-test\s8-s12-formal-01-full-state.png` (shows
+the ignored panel open with a grouped entry).

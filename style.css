@@ -21,18 +21,31 @@ body {
   color: var(--text);
 }
 
+/* S17: Tools lives in the header next to <h1>, always visible. flex-start
+   (not center) keeps <h1> pinned to the top regardless of how tall the
+   Tools dropdown gets once opened. */
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 header h1 {
   font-size: 1.5rem;
-  margin-bottom: 1rem;
+  margin: 0;
   color: var(--accent);
 }
 
-/* Card-style sectioned panels shared by the "Show lists" picker, each
-   packing list, and (S11) the ignored-items panel - all visually identical
+/* Card-style sectioned panels shared by (S17) the Tools dropdown, each
+   packing list, (S11, now inside Tools) the ignored-items panel, and (S19,
+   also inside Tools) the deleted-items panel - all visually identical
    containers. */
-.list-picker,
+.tools-panel,
 .packing-list,
-.ignored-panel {
+.ignored-panel,
+.deleted-panel {
   margin-bottom: 1rem;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -40,11 +53,62 @@ header h1 {
   background: var(--bg-card);
 }
 
-.list-picker summary,
-.ignored-panel summary {
+/* S17: Tools sits in the header, not stacked with the lists below it -
+   no bottom margin needed there, and its own content already has its own
+   spacing. */
+header .tools-panel {
+  margin-bottom: 0;
+}
+
+.tools-panel summary,
+.ignored-panel summary,
+.deleted-panel summary {
   font-weight: 600;
   cursor: pointer;
   padding: 0.25rem 0;
+}
+
+/* S17/S18/S19/S20: labeled sub-sections inside the Tools dropdown -
+   "Show/hide lists," "Ignored items," "Deleted items," "Reset options";
+   S15/S16 will add more later. */
+.tools-content {
+  margin-top: 0.5rem;
+}
+
+.tools-subsection {
+  margin-bottom: 0.75rem;
+}
+
+.tools-subsection:last-child {
+  margin-bottom: 0;
+}
+
+/* h2, not h3 - see script.js's buildToolsPanel comment: keeps the page's
+   heading hierarchy consistent (h1 page title > h2 Tools sub-section > h3
+   per-list group inside "Ignored items") rather than skipping a level. */
+.tools-subsection h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+/* The "Ignored items" and "Deleted items" sub-sections keep their own
+   card-style <details> even while nested inside the Tools card above - a
+   lighter background keeps each visually distinct as a sub-panel rather
+   than looking like a seam in the Tools card itself. */
+.tools-subsection .ignored-panel,
+.tools-subsection .deleted-panel {
+  margin-bottom: 0;
+  background: var(--bg-page);
+}
+
+/* S20: two reset buttons, same flex-row treatment as .global-controls/
+   .list-controls; wraps on narrow (mobile) widths rather than overflowing. */
+.reset-controls {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .packing-list summary {
@@ -75,7 +139,8 @@ header h1 {
 }
 
 .empty-state,
-.ignored-empty-state {
+.ignored-empty-state,
+.deleted-empty-state {
   font-style: italic;
   color: var(--text-muted);
 }
@@ -179,23 +244,31 @@ button:hover {
   color: var(--text);
 }
 
-/* S11: ignored-items panel content, grouped by list. */
-.ignored-content {
+/* S11/S19: ignored-/deleted-items panel content, grouped by list. Distinct
+   class names per panel (.ignored-* vs .deleted-*) even though the visual
+   treatment is identical - same "own class + shared rule" precedent as
+   .empty-state/.ignored-empty-state, keeps each panel's selector
+   unambiguous for anything (including tests) that assumes uniqueness. */
+.ignored-content,
+.deleted-content {
   margin-top: 0.5rem;
 }
 
-.ignored-group h3 {
+.ignored-group h3,
+.deleted-group h3 {
   font-size: 1rem;
   margin: 0.5rem 0 0.25rem;
 }
 
-.ignored-items {
+.ignored-items,
+.deleted-items {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.ignored-items li {
+.ignored-items li,
+.deleted-items li {
   display: flex;
   align-items: center;
   justify-content: space-between;

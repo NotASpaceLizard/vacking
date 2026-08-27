@@ -269,7 +269,437 @@ Template only. One entry per half-day sprint.
   c:\tmp\pw-test\s8-s12-01-full-state.png. Developer sent tester concrete
   selectors/behavior directly. BACKLOG.md S8-S12 moved to "In Review". Awaiting
   tester's formal Playwright pass — not yet executed as of this note.
-- **Carryover:** N/A so far — sprint on track, formal test execution pending.
+
+  **Formal test execution (2026-08-26):** Tester executed the formal Playwright pass against
+  S8-S12's finalized test plans: **37/38 test cases PASS** (S8 9/10, S9 7/7, S10 8/8, S11 6/6,
+  S12 7/7). Full regression baseline re-run clean: S1-S4 25/25, S13 12/12, S6/S7-v2 24/24, S14
+  8/8 — zero collateral regression from sprint 5's changes to shared bulk-action/label-computation
+  code. **One defect, TC8.5 (S8):** checking or ignoring a temp item (`source:'temp'`) writes an
+  entry into `packing-state-v1` and/or `packing-ignored-items-v1` keyed by that temp item's
+  ephemeral id; the item itself correctly vanishes on reload per S8's AC, but the storage entry
+  is never cleaned up — a genuine violation of S8's existing "never written to any storage key"
+  clause. Root cause (tester, read directly from `script.js`): the checkbox `change` handler
+  inside `createItemRow()` is generic across every item `source` and unconditionally calls
+  `setChecked()`, which persists immediately, before any reload; nothing ever prunes the entry
+  afterward because temp items are never reconstructed from storage (unlike permanent items).
+  Repro: add a temp item, check it, inspect `packing-state-v1` (contains the temp id's entry),
+  reload (item vanishes from UI, entry remains in `packing-state-v1` unchanged). Tester
+  independently confirmed the identical pattern in S10's `packing-ignored-items-v1` store
+  (previously an open, non-blocking question from S10's own testability review — "could an
+  orphaned entry ever affect a future temp item" — now verified as a real, reproducible defect,
+  not just theoretical; the temp-id scheme guarantees no future collision, so impact is
+  storage-growth only, not correctness). No visible symptom to the user; low severity, but a real
+  AC violation, not a design gap needing a product decision. Separate, **not** a defect (tester
+  scored Pass, documentation-precision note only): S12/TC12.4 — `setIgnored()` clears a flag by
+  setting it to `false` rather than deleting the key; functionally identical since `isIgnored()`
+  checks truthiness, left to tester's own call whether test-plans/S12-unignore-item.md's wording
+  needs tightening. Full write-ups/raw output in test-plans/S8-add-temp-item.md (Defect section)
+  and test-plans/S10-ignore-item.md (related-finding note). **Sprint NOT closed** — BACKLOG.md
+  S8-S12 stay "In Review." Code-change gate on `script.js`/`index.html`/`style.css` is lifted as
+  of this note (Tester's formal pass concluded) — Developer's sequencing: (1) fix TC8.5 and its
+  S10 equivalent first, small and well-scoped; (2) then move to S17 (Tools menu) implementation
+  once the developer sanity-check exchange on that story is settled. Tester, now free, assigned
+  to draft the S17 testability check in the meantime (not blocked on the TC8.5 fix landing first).
+- **Outcome:** 37/38 formal test cases pass, zero regression — one open defect (TC8.5, temp-item
+  storage-key leak in `packing-state-v1`/`packing-ignored-items-v1`, also confirmed in S10)
+  pending Developer's fix and Tester's re-verification before sprint 5 can formally close. See
+  "Formal test execution" above for full detail/evidence.
+
+  **TC8.5 fix + self-verification (2026-08-26, developer):** On pickup, no on-disk record of a
+  prior scrum-master design-fork ruling was found (checked BACKLOG.md/QUESTIONS.md/TEAM_LOG.md/
+  both S8/S10 test-plan defect writeups) — flagged to main rather than blocking on it, then
+  proceeded on the option required by S8's own unmodified AC text ("never written to any storage
+  key"): keep temp items out of the shared `state`/`ignoredState` objects entirely (tracked
+  in-memory on the item object instead), not a write-then-prune approach. Implemented in
+  `script.js`: `isChecked`/`setChecked`/`isIgnored`/`setIgnored` now take the item object and
+  branch on `source === 'temp'`; all call sites updated. Also added a migration step to S9's
+  "Save" handler (not previously documented anywhere) so a checked/ignored temp item that gets
+  promoted to permanent correctly carries its current value into the persisted stores at that
+  moment, rather than silently reverting on the next reload. Self-verified: new dedicated script
+  `c:\tmp\pw-test\vacking-tests-tc8.5-fix.js`, **6/6 pass** (zero trace in either storage key
+  both pre- and post-reload for a checked+an ignored temp item; PO-item persistence regression
+  check; S9-migration case). Re-ran tester's actual formal script
+  `vacking-tests-s8-s12-formal.js`: **38/38 pass** (TC8.5 now passes; S10's informational orphan
+  check now reads undefined/undefined). Full regression baseline re-run clean: S1-S4 25/25, S13
+  12/12, S6/S7-v2 24/24, S14 8/8. BACKLOG.md's S8/S10 rows deliberately left at `In Review` —
+  Tester's formal re-verification of TC8.5 is still needed before sprint 5 formally closes.
+
+  **Re-verification and sprint closure (2026-08-26, tester + main):** Tester re-ran its own
+  unmodified formal script against the fix: TC8.5 and its S10 counterpart now both resolve to
+  `undefined` in their respective storage keys, before AND after reload — never written at all,
+  a stronger result than "written then cleaned up." Independently corroborated against
+  Developer's own dedicated fix script (6/6, including the S9-migration edge case) — zero
+  discrepancy between the two independently-written scripts. TC8.5/S10: **PASS, re-verified.**
+  Full detail/raw output in test-plans/S8-add-temp-item.md's "Re-verification" section. Tester
+  also flagged, transparently, that the previously-reported "clean full regression baseline" is
+  no longer reproducible as of re-verification time: S17 (Tools menu) had already landed in
+  `script.js` (not merely "starting," as reported at the developer→scrum-master handoff) and
+  removed the `.list-picker` `<details>` element that `vacking-tests-s13.js` and
+  `vacking-tests-s6-s7-v2.js` depend on — both now fail/crash on a selector that no longer
+  exists. Confirmed this is expected S17 relocation fallout, not a new product defect (same
+  pattern as the S6/S7 change request invalidating its own predecessor's test scripts) — and
+  confirmed it does not touch TC8.5/S10's own PASS verdict (tester's S8/S9/S10 assertions don't
+  reference `.list-picker`/`.ignored-panel` at all). **Main's ruling:** close sprint 5 now on
+  TC8.5/S10-specific evidence alone; don't hold sprint 5 open for the stale regression-script
+  selectors, since fixing them requires S17's own relocated markup to test against anyway — that
+  work is folded into Tester's upcoming S17 formal pass instead (updating
+  `vacking-tests-s13.js`/`vacking-tests-s6-s7-v2.js` to open Tools first, same "fold the fix into
+  the story that caused it" pattern already used for S6/S7's own predecessor scripts).
+- **Outcome:** **CLOSED, 2026-08-26.** All 5 stories (S8-S12) formally pass: S8 10/10 (TC8.5
+  fixed and re-verified), S9 7/7, S10 8/8 (S10-equivalent fixed and re-verified), S11 6/6, S12
+  7/7 — zero open defects. BACKLOG.md S8-S12 moved to "Done". The one defect found this sprint
+  (TC8.5, temp-item storage-key leak) was root-caused, fixed, and independently re-verified via
+  two separate scripts before closure — same rigor as every prior sprint's closeout, just with
+  a real defect in the loop this time instead of a clean first pass.
+- **Carryover:** None into sprint 5's own scope. Two items carry forward into sprint 6, already
+  in progress: S17 (Tools menu) implementation, which is what caused the regression-script
+  selector staleness noted above — folding the selector fix into Tester's S17 formal pass rather
+  than reopening sprint 5 for it (main's explicit ruling). S15 (trip-length) remains parked for
+  its own future sprint per the existing sequencing.
+
+## Sprint 6 — 2026-08-26 (LOCKED IN)
+
+- **Goal:** Real PO follow-up on hands-on use: introduce a "Tools" menu/section near
+  the top of the page to house secondary/settings-style features (currently
+  scattered/buried), so the main packing-list UI stays clean. PO explicitly named
+  trip length (S15), location + weather (S16), and ignored items (S11); said
+  "maybe" for show/hide lists (S5) too.
+- **Committed stories (proposed):** S17 (new — see BACKLOG.md for full AC). This
+  supersedes an even smaller fix logged earlier the same day (auto-expand the
+  ignored-items panel when non-empty) — see QUESTIONS.md, marked Superseded, not
+  pursued standalone since S17 solves the same root complaint by relocating the
+  panel to a prominent top-of-page menu instead. S17 is modeled as a new story
+  that absorbs S5's and S11's relevant UI (scrum-master's call, per main's
+  explicit either/or) rather than reopening their rows directly — both stay
+  historically accurate/untouched at their current shipped/in-review state until
+  S17 is actually implemented and formally tested. **Recommended (not yet
+  locked):** S15 (trip length) deliberately NOT folded into this sprint — proposed
+  as its own sprint 7 once Tools actually exists for its UI to live inside, same
+  clean-slice reasoning that split S15 out of sprint 5 originally. S16 stays
+  parked pending PO list content.
+- **Planning status:** AC drafted directly by scrum-master (BACKLOG.md S17) per
+  main's direction to scope this with the same rigor as the S6/S7 redesign reopen.
+  **Update, 2026-08-26 (post sprint-5 formal pass):** sprint 5's formal S8-S12 pass
+  has since concluded (37/38, one defect — TC8.5, see sprint 5 entry above) and the
+  code-change gate on `script.js`/`index.html`/`style.css` that was blocking this
+  story is lifted — the sequencing reason for holding Tester's testability check
+  back no longer applies. Developer ran its own S17 sanity check in the meantime
+  (while waiting on a handoff): no blockers, one AC-wording correction (BACKLOG.md
+  S17's "auto-expand" clause described it as existing/retained behavior; it was
+  actually never built before being folded into S17, so it's net-new code — fixed
+  in BACKLOG.md). Tester's testability-check assignment for S17 was prepared but,
+  per this session's recovery notes, not confirmed delivered before a stall —
+  resent after recovery, and Tester (already independently mid-review from the
+  direct-proceed instruction given at respawn) confirmed its own two open
+  testability-review items resolved: (1) "Show/hide lists" relocation is
+  content-only, S5's own `<details>`/`<summary>` trigger dropped, one click not
+  two; (2) "not a modal" now has an objective structural check (no full-viewport
+  backdrop, page stays interactive outside the panel, panel in normal document
+  flow near the header). Tester also independently caught, cross-checked against
+  three sources (S11's own finalized test-plan TC11.1, TEAM_LOG.md's
+  developer-sanity-check entry, and scrum-master's message), and corrected its own
+  `test-plans/S17-tools-menu.md` — the "auto-expand" bullet and TC17.7 now read
+  "first-time functional check, not a regression carry-forward" (spot-checked
+  directly against the file, confirmed accurate, not just taken on Tester's word).
+  **S17's AC and test plan are now fully locked and mutually consistent — zero
+  open items on either side.** Binding constraint unchanged: S17 implementation
+  is sequenced behind Developer's TC8.5/S10 fix (self-verified 6/6 targeted + 38/38
+  regression per Developer's report; formal evidence write-up still pending from
+  Developer before this sprint-log entry can cite it directly).
+- **Outcome:** Planning fully locked (AC + test plan) — implementation not yet
+  started, sequenced behind TC8.5/S10's fix wrap-up.
+
+  **Implementation + self-verification (2026-08-26, developer):** Built once TC8.5/S10's fix was
+  done and self-verified (see sprint 5 entry above). `script.js`: `buildListPicker()` replaced
+  with `buildListPickerOptions(onVisibilityChange)` (returns just the checkbox `<ul>`, no
+  `<details>/<summary>` wrapper — the old `.list-picker` no longer exists anywhere); new
+  `buildToolsPanel()` builds the header dropdown with two `.tools-subsection` children -
+  "Show/hide lists" (`<h2>` heading + the relocated `<ul>`) and "Ignored items" (S11's panel
+  relocated verbatim, own `<summary>` intact); `init()` appends it into `<header>` next to `<h1>`
+  instead of into `#lists`. Auto-expand implemented as genuinely new code in
+  `refreshIgnoredPanel()` (one-directional - forces `.open = true` when non-empty, never forces it
+  back closed). `style.css`: header becomes a flex row, `.tools-panel` joins the shared card-style
+  selector (S13 palette reused verbatim), new `.tools-subsection`/`.tools-subsection h2` spacing
+  rules. Resolved both of Tester's implementation-level testability-review open items directly:
+  Tools/`<h1>` share the same `<header>` parent (TC17.1's proposed reading, confirmed); sub-section
+  heading is `<h2>` not `<h3>`, avoiding a skip from `<h1>` straight to S11's existing internal
+  `<h3>` per-list groupings. Self-verified with a new script,
+  `c:\tmp\pw-test\vacking-tests-s17.js`: **19/19 pass** — covers every draft TC in
+  test-plans/S17-tools-menu.md (TC17.1-TC17.14) plus extra depth on the auto-expand/close-reopen
+  interaction and the exact-position unignore check (verified via the row's own `hidden` property
+  directly, not Playwright's `.isHidden()`, since that also reflects the list's separate S5
+  hidden state and would conflate the two). One real bug caught and fixed during this
+  self-verification pass, not left for tester to find: an early edit accidentally dropped the
+  `listsSection` variable declaration inside `buildToolsPanel`, throwing `ReferenceError:
+  listsSection is not defined` and silently preventing the entire Tools panel from rendering
+  (`header details.tools-panel` count 0) — caught immediately via a direct page-error check
+  before it reached the verification script, fixed, re-verified clean (19/19 again, plus a
+  targeted h2-heading smoke check). Full regression baseline: `vacking-tests.js` (S1-S4) 25/25,
+  `vacking-tests-s14.js` 8/8, and the TC8.5 fix's own `vacking-tests-tc8.5-fix.js` 6/6 — all fully
+  clean, confirming zero interaction between the two changes. **Expected, non-regression
+  breakage:** `vacking-tests-s13.js` and `vacking-tests-s6-s7-v2.js` (from TC7.6 onward) time out
+  on the now-removed `details.list-picker` selector, and `vacking-tests-s8-s12-formal.js` fails
+  clicking the ignored panel's `<summary>` directly (now only reachable after opening Tools first)
+  — exactly the selector-staleness risk Tester's own testability review flagged in advance ("Still
+  open" item 3), not an app defect; `vacking-tests-s17.js`'s TC17.6/S17.10/S17.11-equivalent
+  checks independently re-prove the underlying S5/S7/S11 behavior still works correctly through
+  the new location. BACKLOG.md's S17 row set to `In Review` (not `Done`) — Tester's formal pass
+  against test-plans/S17-tools-menu.md (with updated selectors for the relocated controls) is
+  still needed.
+
+  **Formal test execution + sprint closure (2026-08-26, tester + main):** Tester executed the
+  formal Playwright pass against the locked test-plans/S17-tools-menu.md: **14/14 test cases
+  PASS, zero defects** (TC17.1-TC17.14, including the not-a-modal structural checks and the
+  auto-expand-fires-independent-of-Tools-open-state distinction at TC17.7). Folded in all three
+  stale-selector fixes caused by S17's relocation (not two, as first relayed — Developer's fuller
+  report named a third): `vacking-tests-s13.js` and `vacking-tests-s6-s7-v2.js` (both hit the
+  removed `.list-picker` selector) plus `vacking-tests-s8-s12-formal.js` (the ignored panel's
+  `<summary>` is now reachable only after opening Tools first). Full regression baseline
+  re-established across the whole suite: S1-S4 (25/25), S13 (12/12), S6/S7-v2 (24/24), S14
+  (8/8), S8-S12 formal (38/38, includes TC8.5/S10's already-confirmed fix), S17 (14/14) — **121/121
+  total, zero collateral regression.** One implementation detail flagged during the pass (TC17.11:
+  the nested `.ignored-panel` now renders on `--bg-page` rather than `--bg-card` post-relocation)
+  — ratified directly by main as a deliberate, sensible call (normal UI hierarchy for a nested
+  sub-panel, still within the approved S13 palette, no functional change), logged in BACKLOG.md's
+  S17 technical notes as closed, not left open. **Sprint 6 CLOSED, 2026-08-26.** BACKLOG.md's S17
+  row moved to `Done`.
+- **Outcome:** **CLOSED.** S17 formally passes 14/14, zero defects, full 121/121 regression clean.
+  The Tools menu now consolidates S5's list-visibility picker and S11's ignored-items panel into a
+  single header dropdown, with the auto-expand-when-non-empty behavior (genuinely new code, not a
+  carry-forward, per the earlier wording correction) working as specified.
+- **Carryover:** S15 (trip-length auto-quantity) remains parked for its own future sprint, now
+  that Tools exists for its UI to live inside per the original sequencing rationale. S16 (weather
+  recommendations) stays parked pending PO list content.
+
+## Sprint 7 — 2026-08-26 (LOCKED IN)
+
+- **Goal:** New PO requirement, relayed by main with explicit "same rigor as S6/S7 and S17"
+  instruction: a "Delete" feature for items — stronger than S10's ignore, with a recovery path
+  for PO/permanent items via a new Tools sub-section, and outright removal for temp items (never
+  recoverable, matching their existing all-in-memory lifecycle) — plus two confirm-gated reset
+  actions ("Restore original items," "Factory reset").
+- **Committed stories (proposed):** S18 (delete the mechanic), S19 (view + restore deleted items —
+  new "Deleted items" Tools sub-section), S20 (the two reset actions — new "Reset options" Tools
+  sub-section). See BACKLOG.md for full AC. Split into three, not one, mirroring S8-S12's
+  granularity rather than S17's single-story treatment — full rationale in BACKLOG.md's S18-S20
+  technical notes (S18 stands alone as a complete testable slice; S19's view+restore aren't split
+  further the way S11/S12 were, since a restore-less deleted-items panel would be near-pointless
+  here; S20 is its own story since the two reset actions have no precedent in the app and could
+  ship or slip independently of S18/S19).
+- **Planning status:** AC drafted directly by scrum-master (BACKLOG.md S18/S19/S20) per main's
+  instruction to scope with full rigor before implementation. Seven cross-story/UX-detail
+  decisions resolved directly within scrum-master's existing delegated authority (Delete's
+  availability from the Ignored panel; ignored+deleted dual-state panel priority; no confirm on
+  individual delete; Deleted-items auto-expand parity with Ignored items; Factory Reset also
+  clearing `packing-visible-lists-v1`; both reset buttons staying always-enabled; the four
+  sub-sections' final ordering) — logged in QUESTIONS.md, none needed PO escalation, several were
+  explicitly left open by the PO's own request for scrum-master/developer to decide. Developer
+  sanity check and tester testability check both requested now, in parallel rather than
+  sequenced — unlike the S17/sprint-5 overlap, there's no active formal-test run right now to
+  avoid disturbing. **Sequencing confirmed by main, 2026-08-26 (was a recommendation, now
+  locked):** this sprint ahead of S15 (trip-length) — a fresh, explicit PO ask reasonably
+  outranks S15, which has no urgency and was already sitting parked. Main also reviewed and
+  approved all seven delegated decisions with no overrides (see QUESTIONS.md/BACKLOG.md). S16
+  stays parked regardless, pending PO weather-list content.
+
+  **Developer sanity check (2026-08-26):** No blockers. Confirmed the proposed `isDeleted`/
+  `setDeleted` pattern (mirrors `isChecked`/`isIgnored` exactly) is correct; `isListFullyChecked`/
+  `isScopeFullyChecked`/`setAllChecked` each get a second skip condition; `refreshIgnoredPanel()`'s
+  filter becomes one added clause. **Real correctness catch:** row-hidden state must become a
+  single derived helper (`hidden = isIgnored(...) || isDeleted(...)`), not a hardcoded boolean per
+  handler — without it, S19's individual Restore and S20's "Restore original items" would
+  incorrectly un-hide a still-ignored item in the main list, a live AC violation. Folded into
+  BACKLOG.md's S18 AC as a required fix, not left to unilateral implementation judgment. Also:
+  every mutating action must refresh both the Ignored and Deleted panels unconditionally. **Factory
+  Reset decision:** clears the 5 relevant storage keys then `window.location.reload()`, rather than
+  re-invoking `init()` in place — a second call would append duplicate DOM and leave every
+  module-level cache pointing at orphaned nodes, a real risk the AC's original "may use a full
+  re-render" language hadn't accounted for. Full detail in BACKLOG.md's S18-S20 technical notes.
+  Estimate: comparable to, maybe slightly larger than, S8-S12 — mainly Factory Reset's system-wide
+  blast radius. No blockers — ready to implement once locked and tester's check lands.
+
+  **Tester testability check (2026-08-26):** S18/S19 confirmed testable with no AC gaps — both
+  modeled tightly on S10/S11/S12/S17's already-proven patterns. Test plans drafted:
+  test-plans/S18-delete-item.md, test-plans/S19-view-restore-deleted-items.md,
+  test-plans/S20-reset-options.md. S20 surfaced two genuine open items, both ratified by main
+  directly (no PO escalation, same tier as every prior edge-case call): "Restore original items"
+  live-updates with no reload (Factory Reset's reload approach is a carve-out specific to that
+  action, not a shared pattern); Factory Reset closing Tools/resetting collapse state is an
+  automatic, correct consequence of the real page reload, needing no special handling. Confirmed
+  directly with tester — no test-case rewrites needed, both TCs were already written to these
+  readings. No blockers.
+
+  **Sprint 7 LOCKED, 2026-08-26.** Both checks landed clean; every open item resolved with no PO
+  escalation needed. Developer to begin implementation next.
+
+  **Implementation + self-verification (2026-08-26, developer):** Built exactly per the locked AC
+  and the sanity check's binding fixes. `script.js`: `isDeleted`/`setDeleted` mirror
+  `isChecked`/`isIgnored`; `isListFullyChecked`/`isScopeFullyChecked`/`setAllChecked` each gained
+  the second (deleted) skip condition; `refreshIgnoredPanel()`'s filter excludes deleted items. A
+  new shared `updateRowHidden(list, item)` helper (`hidden = isIgnored(...) || isDeleted(...)`) is
+  called from every mutating path instead of any handler hardcoding a boolean - the fix the
+  sanity check flagged as binding. New `deleteItem(list, item)` is the single shared delete path
+  for both the main-row and Ignored-panel "Delete" buttons: temp items spliced out of
+  `list.items`/`itemRowsByListId` and their `<li>` removed outright (zero storage trace, ever);
+  po/permanent items get a `packing-deleted-items-v1` entry and stay hidden in place. New
+  `buildDeletedPanel()`/`refreshDeletedPanel()` mirror the Ignored panel closely (own
+  `<details>`, own one-directional auto-expand via `anyDeleted`, distinct
+  `.deleted-*` class names paired with shared CSS rules). `buildToolsPanel()` gained "Deleted
+  items" and "Reset options" in the PO-specified order. `restoreOriginalItems()` clears
+  `packing-deleted-items-v1` only for currently-`source:'po'` items, live-updates, no reload.
+  `factoryReset()` clears all 5 relevant storage keys then `window.location.reload()` exactly as
+  planned - sidesteps needing any new DOM-teardown/cache-reset code, and the reload alone
+  satisfies "remove permanent items from `list.items`" with no explicit splice needed. Both
+  reset buttons gated by `window.confirm()` with concrete wording (developer's call, as
+  delegated). `style.css`: `.deleted-panel` joined the shared card/summary selectors; new
+  `.reset-controls` flex row. Self-verified with a new script,
+  `c:\tmp\pw-test\vacking-tests-s18-s20.js`: **18/18 pass**, including the specific case the
+  sanity check flagged as a real risk (TC S19.2: restoring a still-ignored deleted item reveals
+  it in the Ignored panel, not the main list - confirms the `updateRowHidden` fix is actually
+  load-bearing) plus full coverage of delete/restore for all three sources, the ignored+deleted
+  dual-state priority, both reset actions (including Factory Reset's cancel-leaves-untouched and
+  confirm-wipes-and-reloads-to-pristine paths), and both buttons' always-enabled state. Full
+  regression baseline re-run clean: S1-S4 25/25, S13 12/12, S6/S7-v2 24/24, S8-S12-formal 38/38
+  (both of the latter two already updated by tester's S17 pass to open Tools first - no
+  staleness hit this round), S14 8/8, TC8.5-fix script 6/6. One expected, non-regression
+  staleness noted in the developer's own S17 self-verification script (not tester's): its
+  sub-section-count assertions now correctly read 4 instead of 2, since S18-S20 filled exactly
+  the reserved slots S17's AC anticipated for future stories - every other S17 assertion in that
+  script still passes. Status set to `In Review` on S18/S19/S20 - Tester's formal pass grants
+  `Done`, per the established pattern.
+
+  **Formal test execution + sprint closure (2026-08-26, tester + main):** Tester executed the
+  formal Playwright pass against its own independently-written script, covering all three
+  finalized test plans: **27/27 test cases PASS, zero defects** (S18 9/9, S19 9/9, S20 9/9).
+  Specifically re-proved, independently rather than taken on developer's self-verification word,
+  the exact dual-state interaction developer's own sanity check had flagged as the real risk in
+  this sprint: TC18.6 (ignore → delete → item disappears from the Ignored panel live, ignored
+  flag stays `true` underneath) and TC19.4 (the round-trip's other half — ignore → delete →
+  restore correctly reappears in the Ignored Items panel, not the main list). Full regression
+  baseline re-run clean: **154/154 total** across every suite (S1-S4, S13, S6/S7-v2, S8-S12
+  formal, S14, TC8.5-fix, S17, S18-S20 combined) — zero collateral regression from this sprint's
+  changes to shared row-hidden/panel-refresh logic. Two tester-script bugs caught and fixed
+  transparently during this pass, neither a product defect: an overly-broad checkbox selector in
+  TC20.6, and a Playwright dialog-listener leak (both tooling-only, same disclosure discipline as
+  every prior sprint's tooling notes, e.g. sprint 3's stale-selector catch). S17's own
+  self-verification script also updated for the expected 4-sub-section count now that S18-S20
+  fill its two previously-reserved slots — confirmed non-regression, not a defect. **Sprint 7
+  CLOSED, 2026-08-26.** BACKLOG.md's S18/S19/S20 rows moved to `Done`.
+- **Outcome:** **CLOSED.** S18/S19/S20 formally pass 27/27, zero defects, full 154/154 regression
+  clean. The Delete feature (individual delete for every item source, a "Deleted items" recovery
+  panel mirroring "Ignored items," and two confirm-gated reset actions) ships complete, with the
+  dual ignored+deleted state interaction independently re-verified rather than assumed.
+- **Carryover:** None into sprint 7's own scope. S15 (trip-length auto-quantity) remains parked
+  for its own future sprint per the confirmed sequencing (this sprint was run ahead of it at
+  main's confirmation). S16 (weather recommendations) stays parked pending PO list content.
+
+## Sprint 8 — 2026-08-26 (LOCKED IN)
+
+- **Goal:** PO delivered a large content batch (relayed by main, "same rigor as S17/S18-20"
+  instruction). Split into two sprints by risk flavor: this sprint is the low-risk content half —
+  a CR updating the original 3 lists' content verbatim, plus 5 new static/activity lists
+  (Hiking, Beach, Milly, Running, Skiing) architecturally identical to S1. The real nuance (the
+  weather engine) is sprint 9 instead, so it isn't rushed alongside pure content work.
+- **Committed stories (proposed):** S1 (CR, reopened — new Clothes/Toiletries/Electronics
+  content), S21 (new — Hiking/Beach/Milly/Running/Skiing). See BACKLOG.md for full AC and the
+  "Current List Contents" section for the literal item arrays. Renamed/removed items from S1's CR
+  orphan old checked/ignored/deleted/permanent-item storage entries — PO explicit, not a
+  regression, no cleanup needed (distinct from TC8.5's defect, see BACKLOG.md's note on why the
+  two aren't in tension). **Late addition, 2026-08-26 (before this sprint locked):** PO added
+  one more Toiletries item, "canker sore patches" — folded directly into S1's CR content, no
+  separate follow-up CR needed since this sprint hadn't locked yet. Toiletries is now 29 items.
+- **Planning status:** AC drafted directly by scrum-master (BACKLOG.md S1's CR / S21). Skiing's
+  flattened-content dedup check (PO explicitly asked for verification) done directly: no
+  collision against Snow/Cold's own flattened set — "boots" (Skiing's own, ski boots) and "snow
+  boots" (inherited from Snow, general winter footwear) are genuinely distinct items. Developer
+  sanity check and tester testability check both requested now, in parallel with sprint 9's
+  requests below — no active formal-test run to avoid disturbing. **Sequencing confirmed by
+  main, 2026-08-26 (was a recommendation, now locked):** this sprint ships first, ahead of
+  sprint 9 (S16) — pure content, no architectural risk, fastest path to being done; S15
+  (trip-length) stays parked behind both. Main also reviewed the full S1(CR)/S21/S16/S22
+  breakdown with no overrides.
+
+  **Developer sanity check + tester testability check (2026-08-26):** Confirmed rubber stamp, as
+  expected. Developer grepped the whole codebase for any hardcoded "exactly 3 lists" assumption —
+  found zero, every per-list mechanism already iterates `LISTS` generically, so this is purely
+  literal-array edits with no code path touched. Independently re-verified (not taken on faith)
+  the Skiing/Snow/Cold arithmetic and dedup, and confirmed cross-list item-name reuse is a
+  complete non-issue (ids only need uniqueness within one list, never across lists). Tester
+  confirms S1/S21 as clean, direct rewrites of S1's own already-proven test pattern — no gaps. No
+  blockers either side. **Sprint 8 LOCKED, 2026-08-26.**
+- **Outcome:** Locked — AC, sequencing, developer sanity check, and tester testability check all
+  clean. Ready for Developer to implement.
+- **Carryover:** N/A — sprint not yet started (implementation, not planning, is next).
+
+## Sprint 9 — 2026-08-26 (LOCKED IN)
+
+- **Goal:** S16 (weather-based packing recommendations) — finally unblocked, PO delivered the
+  actual list content and confirmed the one open design question that mattered most (composed
+  lists render as one merged, flattened list, not multiple simultaneous ones). Split from sprint
+  8's content batch because this one carries real architectural nuance: a network-dependent
+  forecast fetch, real trigger-definition ambiguity, and a genuine visibility-architecture
+  decision — deserves its own focused review, not a quick nod alongside pure content work.
+- **Committed stories (proposed):** S16 (see BACKLOG.md for full AC). Three new weather-triggered
+  lists (Rain, Cold, Snow — Snow's content is Cold's 7 + Snow's own 4 unique, hardcoded
+  flattened, no runtime composition engine per PO's explicit simplification instruction), a
+  destination input + forecast-fetch abstraction living in S17's reserved "Location & weather"
+  Tools sub-section, and an auto-show mechanism that reuses S5's existing visibility
+  infrastructure entirely rather than inventing a parallel one.
+- **Planning status:** AC drafted directly by scrum-master (BACKLOG.md S16). Key architecture
+  decisions already resolved and folded into the AC (full reasoning there, summarized in
+  QUESTIONS.md): weather lists are ordinary, always-manually-toggleable picker entries; a
+  forecast trigger just programmatically flips the same visibility-change path a manual click
+  uses; the nudge is one-directional (only ever adds a list to `visibleListIds`, mirrors S17's
+  auto-expand precedent, never fights a user's own unchecking); Cold's auto-trigger specifically
+  suppresses itself when Snow's also fires (PO's own suggestion); the picker's missing-key
+  default now excludes `weatherTriggered` lists (a necessary consequence, not optional); Factory
+  Reset (S20, already Done) gets a small addendum clearing the new destination key. **Deliberately
+  left open for Developer's sanity check, not guessed here (PO's explicit instruction):** the
+  exact NWS forecast-response field(s)/matching approach for classifying "rainy day" and "snow
+  day" — Developer to confirm against real data via veather's existing fetch code. Developer
+  sanity check and tester testability check both requested now, alongside sprint 8's. **Sequencing
+  confirmed by main, 2026-08-26 (was a recommendation, now locked):** runs after sprint 8, ahead
+  of S15 — a fresh, explicit PO ask reasonably outranks S15, same reasoning already applied to
+  S18-S20's sequencing. Main also reviewed the full S1(CR)/S21/S16/S22 breakdown with no
+  overrides, and specifically called out the default-visibility exclusion for weather-triggered
+  lists as a real necessary fix, not an optional nice-to-have.
+
+  **Developer sanity check (2026-08-26):** Real findings, all folded directly into BACKLOG.md's
+  S16 AC (full detail there, summarized here): the NWS "rainy day"/"snow day" classification is
+  confirmed against real live `api.weather.gov` payloads (two locations) — text-match
+  `shortForecast`+`detailedForecast` against `/rain|shower/i`/`/snow|flurr|blizzard/i`, exactly
+  what veather's own shipped code does; `probabilityOfPrecipitation.value` explicitly does NOT
+  work as a clean trigger signal (verified: a "Mostly Sunny" day showed 4-14%, a "Slight Chance
+  Rain Showers" night showed exactly 15% — no clean threshold). **Genuine load-bearing catch:**
+  NWS periods alternate day/night; a night period's `temperature` is that night's LOW, not a
+  day's high — Cold's trigger MUST filter to `isDaytime === true` periods specifically, or a
+  mild day with a cold overnight low could wrongly trigger Cold. Rain/Snow, by contrast, check
+  every period regardless of `isDaytime` (developer's own call, adopted). On the specific
+  question asked (is reusing S5's visibility path actually clean): no — a real, necessary
+  refactor is required, not optional: the visibility-change logic is currently a private closure
+  inside `init()` with no shared, callable path; needs promotion to a named `setListVisible`
+  function plus a new `visibilityCheckboxesByListId` map (same shape of gap S18's
+  `deleteItem`/`updateRowHidden` extraction hit). Confirmed no persistence-timing race (JS is
+  single-threaded). Also generalized the missing-key fallback fix to all three of
+  `loadVisibleListIds()`'s synthesized-default branches, not just the literal missing-key case.
+  Estimate: real, moderate-to-large lift — new fetch/geocoding abstraction, destination
+  input+persistence, trigger evaluation with the day/night nuance, the visibility-function
+  promotion, Cold/Snow suppression, the S20 amendment. No blockers.
+
+  **Tester testability check (2026-08-26):** Gave S16 the deep-scrutiny treatment it needed —
+  network calls mocked via Playwright's `page.route()` against the real field names developer's
+  dig surfaced, genuinely new testing ground for this project (veather itself has no automated-
+  test precedent to defer to). All 5 items scrum-master flagged got a dedicated TC. Two open
+  items ratified directly (tester + main): destination input fetches on blur, not per-keystroke;
+  fetch failures log via `console.warn`, not `console.error` (preserves this app's established
+  zero-`console.error` convention). Both folded into BACKLOG.md's S16 AC, no TC rewrites needed.
+  No blockers.
+
+  **Sprint 9 LOCKED, 2026-08-26.** Both checks landed clean, every open item resolved with no PO
+  escalation needed.
+- **Outcome:** Locked — AC, sequencing, developer sanity check, and tester testability check all
+  clean. Ready for Developer to implement. This is the largest single-story lift since S8-S12.
+- **Carryover:** N/A — sprint not yet started (implementation, not planning, is next).
 
 ## Resume Notes — 2026-08-24, end of day
 
