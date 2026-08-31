@@ -959,7 +959,23 @@ Template only. One entry per half-day sprint.
 - **Outcome:** **LOCKED.** Breakdown, sequencing, developer sanity check, and tester testability
   check all confirmed clean. Ready for Developer to implement — sequenced per the PO's priority
   queue (see BACKLOG.md), which places S24 second overall, right after S26/S27.
-- **Carryover:** N/A — sprint not yet started (implementation is next, per the priority queue).
+
+  **Implementation + self-verification (2026-08-31, developer):** Built immediately after S26/S27,
+  per Scrum Master's locked implementation order, straight from the already-locked sanity check —
+  no re-check needed, none done. Full detail in BACKLOG.md's new S24 technical note; summary:
+  `packing-custom-lists-v1` loads/merges into `LISTS` between the PO-item slugify pass and S9's
+  permanent-item merge (the exact ordering the sanity check flagged as load-bearing);
+  `buildListPickerOptions()` extracted into a reusable `buildListPickerOption(list)`; new
+  `buildCreateListForm(ul)` (mirrors `buildAddItemForm`'s pattern) lives inline below the checkbox
+  picker in "Show/hide lists"; the create handler follows the sanity check's exact required call
+  order (register picker option + list section, *then* call `setListVisible`). Factory Reset
+  gained one more `removeItem()` call, no other new logic. Self-verified with a new script,
+  `c:\tmp\pw-test\vacking-tests-s24.js`: **13/13 pass** (TC24.13 correctly deferred — depends on
+  S23, not yet built). Full regression baseline re-run clean: **160/160 total (147 pre-existing +
+  13 new), zero collateral regression.** BACKLOG.md's S24 row set to `In Review` — Tester's formal
+  pass against test-plans/S24-custom-lists.md is what's left before this sprint closes.
+- **Carryover:** Tester's formal S24 pass (TC24.1-24.12, 24.14) is the one remaining item before
+  sprint 11 closes; TC24.13 stays pending until S23 is implemented.
 
 ## Sprint 12 — 2026-08-26 (S26 LOCKED 2026-08-31; S27 implements right behind it — see restart-verification note below)
 
@@ -1044,7 +1060,35 @@ Template only. One entry per half-day sprint.
   shipped with no separate sanity-check ceremony either), that quick confirmatory pass is
   folded into Developer's S27 implementation kickoff rather than held as a separate blocking
   round behind S26.
-- **Carryover:** N/A — S26 ready for Developer to implement now; S27 right behind it.
+
+  **Implementation + self-verification (2026-08-31, developer):** Built both S26 and S27
+  together, per Scrum Master's locked implementation order (S26, then S27, then S24). Full
+  technical detail in BACKLOG.md's S26/S27 technical notes; summary here: `weatherListProvenance`
+  replaces `dismissedWeatherLists`; new `showToast()` anchored in `<header>` (not inside Tools);
+  `maybeAutoShow`/`maybeAskToRemove` helpers implement the toast-spam fix and the removal-prompt
+  flow; S27's `lastGeocodedCoords`/`updateForecastLink()`/`.forecast-link` added at the same time,
+  per Scrum Master's instruction to fold S27's own confirmatory sanity check into this kickoff.
+  **One real design gap found and fixed during self-verification** (not anticipated by either
+  sanity check): a previously-auto-shown weather list that's still visible when a fresh session's
+  first fetch reconfirms it had no provenance to re-establish (session-only tracking wiped by the
+  reload), which would have silently made it permanently un-promptable for removal going forward —
+  fixed by having `maybeAutoShow` also (re-)write `'auto'` on a reconfirming fetch when provenance
+  is genuinely unknown, not just on a fresh not-visible-to-visible transition. Self-verified with a
+  new script, `c:\tmp\pw-test\vacking-tests-s26-s27.js`: **23/23 pass**, including all three of the
+  testability review's "pending confirmation" scrutiny items (TC26.12/26.13/26.19) and S27's own
+  precision check (TC27.5) plus a self-authored case confirming a downstream NWS-fetch failure
+  (as opposed to a geocode-level one) correctly leaves the forecast link untouched. One test-script
+  pitfall caught and fixed before it produced false-positive passes, not an app defect: Playwright
+  doesn't dispatch a native `change` event when `.fill()`-ing an input with the value it already
+  has, which several TCs needed to exercise deliberately (per the AC's own "user retypes the same
+  destination" scenario) — fixed via a `forceRefetchSameDestination()` helper that dispatches
+  `change` directly. Full regression baseline re-run clean: S1-S4, S13, S1(CR)+S21 formal, S16,
+  S17, S18-S20, TC8.5-fix — **149/149 total, zero collateral regression.** Screenshot:
+  `c:\tmp\pw-test\s26-01-toast-and-forecast-link.png`. BACKLOG.md's S26/S27 rows set to `In
+  Review` — Tester's formal pass against the already-locked test plans is what's left before this
+  sprint closes.
+- **Carryover:** Tester's formal S26/S27 pass is the one remaining item before sprint 12 closes.
+  Developer moving on to S24 next, per Scrum Master's locked implementation order.
 
 ## Priority Queue (PO-confirmed, 2026-08-26)
 

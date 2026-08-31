@@ -11,6 +11,7 @@
   var IGNORED_STORAGE_KEY = 'packing-ignored-items-v1';
   var DELETED_STORAGE_KEY = 'packing-deleted-items-v1';
   var DESTINATION_STORAGE_KEY = 'packing-destination-v1';
+  var CUSTOM_LISTS_KEY = 'packing-custom-lists-v1';
 
   // Raw PO-supplied item names, in the PO's original order (BACKLOG.md).
   // Item ids are derived from these names below rather than hand-typed, to
@@ -175,6 +176,44 @@
     list.items = list.items.map(function (name) {
       return { id: slugify(name), name: name, source: 'po' };
     });
+  });
+
+  // ---- S24: reload user-created custom lists, merge into LISTS ----------
+  // Must run here - AFTER the PO-item slugify pass above, BEFORE S9's
+  // permanent-item merge below (developer sanity check, 2026-08-26: this
+  // exact ordering is load-bearing, not cosmetic). `loadPermanentItems`'s
+  // merge below has a silent `if (list)` guard - a permanent item
+  // belonging to a custom list that isn't in `LISTS` yet when that runs
+  // would be dropped forever, every reload, with zero error. Each stored
+  // entry becomes a whole new `{id, name, items: [], custom: true}` list
+  // entry (not merged into an existing list's items, unlike permanent
+  // items) - `custom: true` is a new list-level field, parallel in spirit
+  // to `weatherTriggered: true`; nothing besides Factory Reset below needs
+  // to check it, since a custom list is shape-identical to a PO list in
+  // every other respect (every downstream mechanism just reads from
+  // `LISTS` generically).
+  function loadCustomLists() {
+    try {
+      var raw = window.localStorage.getItem(CUSTOM_LISTS_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveCustomLists(lists) {
+    try {
+      window.localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(lists));
+    } catch (e) {
+      // Same fallback as other storage writes - works for this session only.
+    }
+  }
+
+  var customLists = loadCustomLists();
+
+  customLists.forEach(function (entry) {
+    LISTS.push({ id: entry.id, name: entry.name, items: [], custom: true });
   });
 
   // ---- S9: reload permanent (promoted) items into their lists -----------
@@ -1154,50 +1193,133 @@
   // "Show lists" trigger directly under Tools' "Show/hide lists" heading
   // doesn't exist). Same `.list-picker-options` class on the `<ul>` as
   // before, since nothing about the checkboxes themselves changed.
+  // S24 (developer sanity check, 2026-08-26): extracted out of
+  // buildListPickerOptions()'s forEach body - the one real gap that sanity
+  // check found (every other per-list builder, e.g. buildListSection, was
+  // already a clean reusable single-item function). Builds one `<li>` and
+  // registers `visibilityCheckboxesByListId[list.id]`, called both by the
+  // existing init-time loop below and by the new create-list handler
+  // afterward (appending directly to the already-built `<ul>`, same
+  // "append new content into an already-built container" pattern S8's
+  // temp-item-add already established one level down).
+  function buildListPickerOption(list) {
+    var li = document.createElement('li');
+    var label = document.createElement('label');
+
+    var checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = isVisible(list.id);
+    checkbox.addEventListener('change', function () {
+      // S16/S26: a real user interaction with a weatherTriggered list's
+      // own checkbox - track dismissal/re-acceptance so a future
+      // auto-trigger (and S26's removal-prompt) respects it (see
+      // weatherListProvenance above). Clearing fires on either direction,
+      // check or uncheck, not just re-check - a list the user manually
+      // touches at all is fully user-owned from that point, not left in
+      // an ambiguous state that could still trigger a future removal
+      // prompt or a suppressed auto-trigger.
+      if (list.weatherTriggered) {
+        if (checkbox.checked) {
+          delete weatherListProvenance[list.id];
+        } else {
+          weatherListProvenance[list.id] = 'dismissed';
+        }
+      }
+      setListVisible(list.id, checkbox.checked);
+    });
+    // S16/S23/S24: retained so setListVisible() can tick this checkbox from
+    // outside its own change event (e.g. a weather auto-show, or the new
+    // list a create-list action just auto-shows) - nothing kept a
+    // reference to these before the S16 refactor.
+    visibilityCheckboxesByListId[list.id] = checkbox;
+
+    var span = document.createElement('span');
+    span.textContent = list.name;
+
+    label.appendChild(checkbox);
+    label.appendChild(span);
+    li.appendChild(label);
+    return li;
+  }
+
   function buildListPickerOptions() {
     var ul = document.createElement('ul');
     ul.className = 'list-picker-options';
 
     LISTS.forEach(function (list) {
-      var li = document.createElement('li');
-      var label = document.createElement('label');
-
-      var checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.checked = isVisible(list.id);
-      checkbox.addEventListener('change', function () {
-        // S16/S26: a real user interaction with a weatherTriggered list's
-        // own checkbox - track dismissal/re-acceptance so a future
-        // auto-trigger (and S26's removal-prompt) respects it (see
-        // weatherListProvenance above). Clearing fires on either direction,
-        // check or uncheck, not just re-check - a list the user manually
-        // touches at all is fully user-owned from that point, not left in
-        // an ambiguous state that could still trigger a future removal
-        // prompt or a suppressed auto-trigger.
-        if (list.weatherTriggered) {
-          if (checkbox.checked) {
-            delete weatherListProvenance[list.id];
-          } else {
-            weatherListProvenance[list.id] = 'dismissed';
-          }
-        }
-        setListVisible(list.id, checkbox.checked);
-      });
-      // S16/S23: retained so setListVisible() can tick this checkbox from
-      // outside its own change event (e.g. a weather auto-show) - nothing
-      // kept a reference to these before this refactor.
-      visibilityCheckboxesByListId[list.id] = checkbox;
-
-      var span = document.createElement('span');
-      span.textContent = list.name;
-
-      label.appendChild(checkbox);
-      label.appendChild(span);
-      li.appendChild(label);
-      ul.appendChild(li);
+      ul.appendChild(buildListPickerOption(list));
     });
 
     return ul;
+  }
+
+  // S24: inline "Create list" form, living directly below the checkbox
+  // picker inside the same "Show/hide lists" Tools sub-section (decided
+  // directly - tightly coupled to list-visibility management, not a new
+  // 6th sub-section). Mirrors buildAddItemForm(list, ul)'s exact pattern
+  // one level up: a real <form> (Enter or the button both submit), closes
+  // over the picker's own <ul> directly (no re-query, no new module-level
+  // DOM variable) so the new checkbox can be appended into the exact same
+  // list the init-time loop built.
+  function buildCreateListForm(ul) {
+    var form = document.createElement('form');
+    form.className = 'create-list-form';
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'New list name…';
+
+    var button = document.createElement('button');
+    button.type = 'submit';
+    button.textContent = 'Create list';
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = input.value.trim();
+      // Empty/whitespace-only name is a silent no-op, same trigger and
+      // tone as S8's existing add-item precedent (resolved directly,
+      // 2026-08-26 - the AC's "applies identically" clause imports the
+      // whole rule, not just the no-error tone): trimmed, nothing created,
+      // no error UI, input keeps whatever was typed.
+      if (!name) {
+        return;
+      }
+      var id = slugify(name);
+      // A name whose slugified id collides with any existing list's id
+      // (PO, custom, or weather-triggered) is also a silent no-op -
+      // unique list ids/names is the desired UX here, unlike items within
+      // a list (S8), where duplicate names are an accepted, legitimate
+      // case. Deliberately uses the SAME slugify() scheme as PO lists,
+      // not S8's independently-generated temp-id scheme.
+      if (LISTS.some(function (l) { return l.id === id; })) {
+        return;
+      }
+
+      // Exact call order confirmed load-bearing by the developer sanity
+      // check: registration (picker option, list section) must happen
+      // BEFORE setListVisible() is called, or it silently no-ops on both
+      // (the `if (checkbox)`/`if (section)` guards inside it swallow a
+      // missing registration rather than erroring).
+      var newList = { id: id, name: name, items: [], custom: true };
+      LISTS.push(newList);
+      customLists.push({ id: id, name: name });
+      saveCustomLists(customLists);
+
+      ul.appendChild(buildListPickerOption(newList));
+
+      var container = document.getElementById('lists');
+      var section = buildListSection(newList);
+      sectionsByListId[newList.id] = section;
+      container.appendChild(section);
+
+      setListVisible(newList.id, true); // auto-show the new list immediately, per the AC
+
+      input.value = '';
+    });
+
+    form.appendChild(input);
+    form.appendChild(button);
+    return form;
   }
 
   // ---- S16: weather-based recommendations ---------------------------------
@@ -1380,7 +1502,24 @@
     var wasVisible = isVisible(listId);
     setListVisible(listId, true);
     if (wasVisible) {
-      return null; // routine re-fetch reconfirming an already-shown list - no toast, no provenance rewrite
+      // Routine re-fetch reconfirming an already-shown list - never a
+      // toast (TC26.19's toast-spam fix). Provenance itself, though, is
+      // NOT necessarily already known this session: `weatherListProvenance`
+      // is session-only/in-memory (never persisted, same as S16's original
+      // `dismissedWeatherLists`) while `visibleListIds` IS persisted - so
+      // the single most common real case this matters for is a saved
+      // destination re-fetching on a later page load (a fresh reload wipes
+      // provenance but not visibility) - without re-establishing 'auto'
+      // here, a previously-auto-shown list would silently become
+      // permanently un-promptable the moment a session ends, defeating the
+      // removal-prompt feature for its single most ordinary case. Only
+      // writes when provenance is genuinely unknown (absent) - never
+      // overwrites an existing 'auto'/'dismissed' value, so this is a
+      // no-op on every *other* routine re-fetch within the same session.
+      if (weatherListProvenance[listId] !== 'auto') {
+        weatherListProvenance[listId] = 'auto';
+      }
+      return null;
     }
     weatherListProvenance[listId] = 'auto';
     return WEATHER_LIST_NAMES[listId];
@@ -1478,6 +1617,25 @@
     });
   }
 
+  // S27: derives the retained <a>'s href/hidden from `lastGeocodedCoords`.
+  // Called from geocodeDestination() itself (the one place that variable
+  // ever changes) - absent whenever there's no current valid lat/lon
+  // (nothing geocoded yet this session, or the last geocode attempt
+  // failed), same "only show what you actually have" principle already
+  // applied elsewhere in this app.
+  function updateForecastLink() {
+    if (!forecastLinkEl) {
+      return;
+    }
+    if (lastGeocodedCoords) {
+      forecastLinkEl.href = 'https://forecast.weather.gov/MapClick.php?lat='
+        + lastGeocodedCoords.lat + '&lon=' + lastGeocodedCoords.lon;
+      forecastLinkEl.hidden = false;
+    } else {
+      forecastLinkEl.hidden = true;
+    }
+  }
+
   // New "Location & weather" sub-section (S16) - builds out the slot S17
   // reserved for this story. Flat `<h2>`-only pattern, same as "Show/hide
   // lists"/"Reset options," since there's no per-item list to hide here,
@@ -1512,6 +1670,21 @@
       }
     });
     div.appendChild(input);
+
+    // S27: link to the real NWS forecast page, so the destination can be
+    // cross-checked against the original source. In-memory only, no new
+    // persisted key (reflects only the current session's most recent
+    // successful lookup - matches how everything else in this sub-section
+    // already depends on a live fetch, not stored history). Starts hidden
+    // - nothing geocoded yet on a fresh load.
+    var link = document.createElement('a');
+    link.className = 'forecast-link';
+    link.textContent = 'View NWS forecast for this destination';
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.hidden = true;
+    forecastLinkEl = link;
+    div.appendChild(link);
 
     return div;
   }
@@ -1583,6 +1756,7 @@
       window.localStorage.removeItem(PERMANENT_ITEMS_KEY);
       window.localStorage.removeItem(VISIBLE_STORAGE_KEY);
       window.localStorage.removeItem(DESTINATION_STORAGE_KEY); // S16 amendment
+      window.localStorage.removeItem(CUSTOM_LISTS_KEY); // S24 amendment - custom lists vanish from LISTS for free on the resulting reload
     } catch (e) {
       // localStorage unavailable - nothing was persisted in the first
       // place, but still reload below so this session's in-memory temp/
@@ -1677,7 +1851,12 @@
     var listsHeading = document.createElement('h2');
     listsHeading.textContent = 'Show/hide lists';
     listsSection.appendChild(listsHeading);
-    listsSection.appendChild(buildListPickerOptions());
+    var listPickerUl = buildListPickerOptions();
+    listsSection.appendChild(listPickerUl);
+    // S24: "Create list" form lives directly below the checkbox picker, in
+    // this same sub-section (not a new 6th one) - closes over the picker's
+    // own <ul> so a newly-created list's checkbox appends into it directly.
+    listsSection.appendChild(buildCreateListForm(listPickerUl));
     content.appendChild(listsSection);
 
     // Sub-section 2 (S16): "Location & weather" - builds out the slot S17
@@ -1759,6 +1938,19 @@
     var toolsPanel = buildToolsPanel();
     if (header) {
       header.appendChild(toolsPanel);
+    }
+
+    // S26: toast lives in <header>, deliberately NOT inside the Tools
+    // dropdown/toolsPanel above - a toast rendered inside a closed <details>
+    // would be invisible whenever Tools is closed, defeating the point of
+    // "visible confirmation." Built once here, hidden until showToast()
+    // fires; module-level reference retained the same way emptyStateEl is.
+    var toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.hidden = true;
+    toastEl = toast;
+    if (header) {
+      header.appendChild(toast);
     }
 
     container.appendChild(buildGlobalControls());

@@ -226,14 +226,20 @@ button:hover {
   white-space: nowrap;
 }
 
-/* S8: per-list "add item" form, lives inside each list's <details>. */
-.add-item-form {
+/* S8: per-list "add item" form, lives inside each list's <details>.
+   S24: "Create list" form (Tools > Show/hide lists) reuses this exact
+   layout - own class, shared rule (same "own class + shared rule"
+   precedent as .ignored-panel/.deleted-panel), since it's functionally
+   identical (a text input + submit button in a form). */
+.add-item-form,
+.create-list-form {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
 
 .add-item-form input[type="text"],
+.create-list-form input[type="text"],
 .weather-controls input[type="text"] {
   font: inherit;
   flex: 1;
@@ -246,14 +252,51 @@ button:hover {
 }
 
 /* S16: "Location & weather" sub-section - a single text input, same
-   treatment as the add-item-form input above (reuse, no new colors). */
+   treatment as the add-item-form input above (reuse, no new colors).
+   S27 (2026-08-31): column layout, not row - the forecast link sits on
+   its own line below the input rather than squeezed beside it. */
 .weather-controls {
   display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 0.5rem;
 }
 
 .weather-controls input[type="text"] {
   width: 100%;
+}
+
+/* S27: link to the real NWS forecast page - plain text link, reuses the
+   existing accent color, no new colors. Hidden whenever there's no
+   current valid lat/lon (nothing geocoded yet, or the last attempt
+   failed) - toggled via the element's own `hidden` attribute in
+   updateForecastLink(), not this rule. */
+.forecast-link {
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+/* S26: transient toast notification - this app's first, anchored in
+   <header> (not inside the Tools dropdown) so it stays visible regardless
+   of Tools' open/closed state. `position: fixed` is the standard,
+   expected implementation for a non-blocking, auto-dismissing affordance
+   like this one - distinct from S17's "not a modal" structural check,
+   which was scoped specifically to the Tools panel itself, not a
+   blanket app-wide ban on `position: fixed`. Reuses the same card-style
+   palette values as every other panel - no new colors. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2rem);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem 1rem;
+  background: var(--bg-card);
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  z-index: 100;
 }
 
 /* S11/S19: ignored-/deleted-items panel content, grouped by list. Distinct
