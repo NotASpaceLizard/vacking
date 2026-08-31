@@ -649,12 +649,20 @@ Template only. One entry per half-day sprint.
   assumptions need updating for their own future runs — tester's territory, same handling as every
   prior content/relocation change. Status set to `In Review` on S1/S21 — Tester's formal pass
   grants `Done`.
-- **Outcome:** Implemented and self-verified (16/16), zero unexplained regression (only the
-  expected, already-diagnosed stale-content-assumption fallout in old test scripts). Awaiting
-  Tester's formal pass — plus the small "chap stick" follow-up — before this sprint can close.
-- **Carryover:** "Chap stick" code follow-up (trivial, single-item addition to the already-shipped
-  Toiletries array) and Tester's formal S1/S21 pass are the two remaining items before sprint 8
-  closes.
+
+  **"Chap stick" follow-up landed (2026-08-26, developer):** added to Toiletries after "canker
+  sore patches" — verified directly in `script.js`, matches BACKLOG.md's canonical content
+  exactly, genuinely 30 items now, not just documented as such. Smoke-verified (fresh load,
+  30-item count, zero console/pageerror) rather than a full `vacking-tests-sprint8.js` re-run —
+  reasonable for a single literal-string addition with zero logic branches. That script's own
+  list-count assertion (8 total) is now additionally stale on top of the item-count delta, since
+  S16's 3 weather lists have since been added to `LISTS` too — needs an update pass before its
+  next real use, same handling as the other stale regression scripts noted above.
+- **Outcome:** Implemented and self-verified (16/16) with the "chap stick" follow-up now also
+  landed and verified — zero unexplained regression. Only Tester's formal pass remains before
+  this sprint can close.
+- **Carryover:** Tester's formal S1/S21 pass (against the final 30-item Toiletries count) is the
+  one remaining item before sprint 8 closes.
 
 ## Sprint 9 — 2026-08-26 (LOCKED IN)
 
@@ -749,28 +757,314 @@ Template only. One entry per half-day sprint.
     regression script (6/6 clean) to confirm the checked/ignored/deleted persistence machinery is
     completely unaffected, since nothing touched tonight overlaps with it.
 
-  **Explicitly NOT started tonight — do not assume partial progress exists on any of this:**
+  **Update, next session — `setListVisible`/`visibilityCheckboxesByListId` refactor now DONE and
+  self-verified (no longer in the "not started" list below):** the visibility-change logic that
+  used to be a private closure inline inside `init()` (wired only to the picker's own checkboxes)
+  is now a shared, named, module-level `setListVisible(listId, visible)` function - mutates
+  `visibleListIds`, persists, flips the section's `hidden`, ticks the picker's checkbox via the
+  new `visibilityCheckboxesByListId` map (nothing retained a DOM reference to those checkboxes
+  before this), and updates the empty-state/global-label derived UI. `updateEmptyState()` and its
+  `emptyStateEl` reference were promoted to module level too, for the same reason. Self-verified:
+  manual checkbox toggle still works end-to-end (hides section, persists, ticks correctly);
+  S7's hidden-list label-exclusion regression re-confirmed after the refactor; reload persistence
+  of both visibility and checked-state confirmed intact; TC8.5-fix regression script re-run clean
+  (6/6); zero console/pageerror throughout. Not yet exercised from any caller *other than* the
+  picker checkbox itself, since no second caller exists yet (that's next) - but the function has
+  no branch on "who called it," so this is a structural, not just empirical, confirmation.
+
+  **Still NOT started as of this note — do not assume partial progress exists on any of this:**
   - The forecast-fetch abstraction (Nominatim geocoding + api.weather.gov forecast, behind the
     PO-mandated single small function).
   - The destination `<input>` + `packing-destination-v1` persistence, and its Tools "Location &
     weather" sub-section markup.
   - Trigger-evaluation logic itself (the `/rain|shower/i`/`/snow|flurr|blizzard/i` text-matching,
-    Cold's `isDaytime`-filtered threshold check).
-  - The `setListVisible`/`visibilityCheckboxesByListId` refactor (promoting the visibility-change
-    closure out of `init()` into a shared, named function) — this is the piece S23 (queued,
-    sequenced after S16) is also waiting on, so it's the natural next thing to build.
+    Cold's `isDaytime`-filtered threshold check) - this is what will give `setListVisible` its
+    first real second caller.
   - Cold/Snow mutual-suppression logic, the Factory Reset `packing-destination-v1` addendum, and
     the fetch-failure `console.warn` handling.
   - No test-plan-shaped fixtures (RAINY/COLD-ONLY/etc. per test-plans/S16-weather-recommendations.md)
     have been built or run against yet.
 
   `script.js` is left in a fully valid, working state — confirmed via the self-verification above,
-  not just assumed. BACKLOG.md's S16 row status is unchanged (`Not Started` still accurate for the
-  story as a whole; the list-content/fallback piece done tonight is necessary groundwork, not a
-  separately-shippable slice of the AC).
-- **Carryover:** Everything in the "explicitly NOT started" list above, in roughly that order —
-  the `setListVisible` refactor is the natural next step (unblocks both the rest of S16 and S23).
-  No blockers, nothing needs re-deciding; pick back up directly against the already-locked AC.
+  not just assumed. **Correction (scrum-master, after main's resume):** BACKLOG.md's S16 row status
+  was moved from `Not Started` to `In Progress` once this checkpoint was independently verified —
+  real, working code exists for part of the story now, which is exactly what `In Progress` means
+  per this doc's own status legend; that's a separate question from whether tonight's slice is
+  independently *shippable* (it isn't, and nothing above claims otherwise). This note's original
+  "status is unchanged" line, written before that verification pass, is superseded — left visible
+  here rather than silently edited, so the record shows the actual sequence rather than a
+  retroactively-tidied one.
+- **Carryover (superseded by completion below):** Everything in the "explicitly NOT started" list
+  above, in roughly that order — the `setListVisible` refactor is the natural next step (unblocks
+  both the rest of S16 and S23). No blockers, nothing needs re-deciding; pick back up directly
+  against the already-locked AC.
+
+  **Implementation completed + self-verified, same session resumed (2026-08-26):** Everything
+  from the "still NOT started" list above is now done. Fetch abstraction
+  (`getForecastPeriodsForDestination()`, the single small function anything else calls, chaining
+  `geocodeDestination()`/`fetchNwsForecastPeriods()` internally); destination input +
+  `packing-destination-v1` persistence in a new "Location & weather" Tools sub-section; trigger
+  evaluation (`hasRainyDay`/`hasSnowDay` text-matching, `hasColdDay`'s `isDaytime`-filtered
+  threshold); Cold/Snow suppression; Factory Reset's `packing-destination-v1` addendum; fetch
+  failures logged via `console.warn`. **Real gap found and fixed during self-verification, not
+  just theoretical:** the locked test plan's TC16.7 requires a *stronger* one-directional
+  guarantee than the AC text alone specified — a manually-unchecked weather list must not be
+  re-forced back on by a *later* auto-trigger, not just "never actively removed." First
+  implementation pass genuinely failed this specific case (18/20); fixed with a new session-only
+  `dismissedWeatherLists` tracking map, populated only from the picker checkbox's own real
+  `change` event (confirmed that `setListVisible`'s programmatic `.checked` assignment doesn't
+  dispatch one, so auto-triggers can never be mistaken for manual dismissals). **Real environmental
+  finding, not an app defect:** confirmed directly that Chromium/Edge emits its own unsuppressible
+  native `console.error` for any failed network request (HTTP error status or connection failure,
+  checked both) — affects the locked test plan's TC16.12 specifically, which needs its
+  "console.error count=0" assertion narrowed to "no *application-level* console.error," or it will
+  fail for a browser platform reason unrelated to the app; TC16.11 (geocode-empty) is unaffected
+  and genuinely achieves a clean zero. Self-verified with a new script,
+  `c:\tmp\pw-test\vacking-tests-s16.js`: **20/20 pass**, mocking Nominatim/NWS via `page.route()`
+  against the real fixture shapes in test-plans/S16-weather-recommendations.md. Full regression
+  clean: TC8.5-fix 6/6, S17 14/14 (5 sub-sections now, real content not stubs). Two pre-existing,
+  already-documented staleness hits (`vacking-tests-sprint8.js`, `vacking-tests-s18-s20.js`) from
+  sprint 8's earlier content changes, unrelated to tonight's work, after getting cleanly through
+  everything relevant first.
+
+  **Same-day reorder (PO, relayed by main):** final Tools sub-section order is Show/hide lists,
+  Location & weather, Ignored items, Deleted items, Reset options — "Location & weather" moved to
+  position 2, not appended last as originally built. Applied directly to `buildToolsPanel()`,
+  verified in the actual DOM order (not just source order), full regression re-run clean
+  (S16 20/20, S17 14/14, TC8.5-fix 6/6) after the reorder specifically.
+- **Outcome:** Implemented and self-verified in full (20/20 dedicated + full regression clean),
+  including the PO's same-day sub-section reorder.
+
+  **Formal test execution + sprint closure (2026-08-26, tester + main):** Tester executed the
+  formal Playwright pass against its own independently-written script: **18/18 test cases PASS,
+  zero defects**, independently confirming developer's 20/20 self-verification. Both flagged
+  risks were correctly built into the test script before running, not discovered as surprises:
+  TC16.7's stronger one-directional dismissal-tracking guarantee, and TC16.12's narrowing to
+  application-level-only `console.error` filtering (the Chromium-platform environmental finding).
+  Full regression re-run clean: **208/208 total** across every suite — zero collateral regression
+  from S16's implementation or the same-day sub-section reorder. One tester-script fallout fix,
+  not a product defect: `vacking-tests-s18-s20.js`'s TC19.1 had hardcoded "Deleted items" as the
+  literal 3rd sub-section; updated to assert its position relative to "Ignored items" instead, so
+  a future reorder (like this sprint's own) can't break that assertion the same way again — a
+  more robust fix than just patching the number, re-ran clean (27/27). **Sprint 9 CLOSED,
+  2026-08-26.** BACKLOG.md's S16 row moved to `Done`.
+- **Outcome:** **CLOSED.** S16 formally passes 18/18, zero defects, full 208/208 regression
+  clean. Weather-based packing recommendations (destination input, forecast fetch, Rain/Cold/Snow
+  auto-show via the reused S5 visibility infrastructure, Cold/Snow suppression) ship complete,
+  with both risk areas developer's own self-verification flagged independently re-confirmed by
+  Tester rather than taken on trust.
+- **Carryover:** None into sprint 9's own scope. S15 (trip-length) remains parked. Sprint 10
+  (S23) and sprint 11 (S24/S25) continue per their own entries below.
+
+  **Post-closure defect (2026-08-26, real PO usability report):** destination input's Enter key
+  was a dead key (no keydown handler, no `<form>` wrapper — only the intentional `change`/blur
+  listener existed). Not an AC gap, a missing-event-handler bug. Routed directly to Developer as
+  a quick fix (add a keydown-Enter listener calling `input.blur()` to reuse the existing handler)
+  rather than a fresh sanity-check/testability-check cycle — same proportionality as the earlier
+  "chap stick" quick fix. See BACKLOG.md's S16 row for full detail. Sprint 9 stays closed; this
+  is a hotfix on already-shipped code, not a reopen.
+
+## Sprint 10 — 2026-08-26 (DRAFT — tester testability check done, developer sanity check confirmed NOT done, not yet locked)
+
+- **Goal:** Three bulk controls for the Tools sub-sections that didn't have one yet — main
+  investigated `script.js` directly and confirmed all three gaps were real. Deliberately
+  sequenced after sprint 9 (S16) so the "Select all"/"Deselect all" lists control can build on
+  the shared `setListVisible` function S16's own sanity check already required, rather than that
+  extraction happening twice.
+- **Committed stories (proposed):** S23 (see BACKLOG.md for full AC) — "Select all"/"Deselect
+  all" for "Show/hide lists," "Unignore all" for "Ignored items," "Restore all" for "Deleted
+  items." All three: no `window.confirm()` (lowest-stakes bulk-action category in the app),
+  always-visible/enabled regardless of state, "Select all lists" does not special-case
+  `weatherTriggered` lists (explicit bulk intent overrides the automatic fallback's conservative
+  default). "Restore all" is explicitly broader than S20's existing "Restore original items" —
+  restores every deleted item regardless of source, not just po-sourced ones.
+- **Planning status:** AC drafted directly by scrum-master, adopting main's three suggested
+  defaults as-is with reasoning confirmed (see QUESTIONS.md). Developer sanity check and tester
+  testability check both requested; per Developer's own note, this is correctly queued behind
+  the `setListVisible` refactor (done, see sprint 9) and the rest of S16's implementation.
+- **Outcome:** Pending — planning only so far, not locked. **Housekeeping note:** this sprint's
+  SPRINT_LOG.md entry was missed when S23 was originally scoped (BACKLOG.md had it, this file
+  didn't) — added retroactively now, no content lost, just a documentation gap closed.
+  **Second housekeeping catch, 2026-08-26:** test-plans/S23-bulk-tools-controls.md says "no
+  blockers remain — ready to lock," but that's tester's own testability-review verdict, not
+  confirmation of a developer sanity check — no matching technical note exists in BACKLOG.md's
+  S23 row (unlike S24's, which has one). **Confirmed definitively, 2026-08-26 (developer, checked
+  their own record rather than relying on memory):** it never happened — not "happened but wasn't
+  logged." Developer traced every sanity check actually performed this session (TC8.5, S17
+  self-verification, S18-S20, sprints 8/9, S24, S26) and S23 isn't among them; independently,
+  S23's own row opens with "main investigated `script.js` directly," main's own investigation,
+  not a developer citation, with no equivalent language anywhere in the row the way S24's has
+  throughout. Genuinely outstanding, not a documentation gap. Not urgent given the PO's priority
+  queue sequences S23 behind S24/S25 anyway (see BACKLOG.md's Priority Queue section) — Developer
+  will do the real sanity check when S23 comes up in the queue, not treat tester's testability
+  verdict as a substitute for it.
+- **Carryover:** A real (not just unlogged) developer sanity check on S23 is the one remaining
+  item before this sprint can lock — scheduled for when S23's turn comes up in the priority
+  queue, not before.
+
+## Sprint 11 — 2026-08-26 (LOCKED IN)
+
+- **Goal:** New PO requirement, reversing an earlier explicit scope decision: let users create a
+  custom packing list from within the app. Supersedes BACKLOG.md's own "arbitrary new lists is
+  out of scope" note and the original "save lists" working interpretation — both explicitly
+  lifted for this one capability. Sequenced after sprint 10 (S23), per main's suggested default
+  sequencing, since neither depends on the other but S23 was already further along.
+- **Committed stories (proposed):** S24 (see BACKLOG.md for full AC) — new `packing-custom-lists-v1`
+  key, merged into `LISTS` at init the same way permanent items already merge into their parent
+  list, but as whole new `{id, name, items:[], custom:true}` entries. Full feature parity with PO
+  lists guaranteed by construction (shape-identical). New list auto-shown via the existing
+  `setListVisible` (a third caller, validating S16's refactor). UI lives inline in "Show/hide
+  lists," not a new Tools sub-section. Deliberately excludes rename/delete-the-list itself —
+  parked as S25, not bundled in.
+- **Planning status:** AC drafted directly by scrum-master. **Real architectural question
+  flagged for Developer's sanity check, not assumed:** creating a list after `init()` has already
+  built the DOM once is a capability that doesn't exist anywhere in this codebase yet — every
+  prior "add content after load" precedent (S8's temp items) only ever appends within an
+  already-existing list's already-built `<ul>`. Do the "iterates `LISTS` generically"
+  assumptions already confirmed for S21 actually hold once list *membership itself* is dynamic,
+  not just item content within an already-known list? This is the single thing this sanity check
+  needs to answer with real confidence, not a quick nod. Developer sanity check and tester
+  testability check both requested now.
+
+  **Breakdown confirmed by main, 2026-08-26:** reviewed the S24/S25 split and all three
+  delegated decisions (feature-parity-by-construction, inline UI placement in "Show/hide lists,"
+  deferring rename/delete to S25) — all sound, no overrides. Main specifically endorsed routing
+  the dynamic-`LISTS` architectural question to Developer's sanity check rather than deciding it
+  directly. Cleared to lock once both checks land.
+
+  **Developer sanity check (2026-08-26):** Real answer, not a nod — traced all 11
+  `LISTS`-iterating call sites individually. Confirmed already-safe: the bulk-action/label
+  helpers and both refresh panels re-iterate `LISTS` fresh on every call, so they pick up a new
+  list automatically; `buildListSection` needs zero extraction, already a clean reusable
+  single-list builder. **The one real gap:** `buildListPickerOptions()` has its per-checkbox
+  logic inlined with no reusable single-item builder — needs extracting into
+  `buildListPickerOption(list)`. Confirmed the exact call order required for `setListVisible`'s
+  third-caller validation to actually work (registration maps must be populated *before* calling
+  it, or it silently no-ops on both — a real risk if the order's wrong). Confirmed the
+  reload-ordering concern is genuinely load-bearing: `loadPermanentItems`'s merge has a silent
+  `if (list)` guard that would drop a permanent item forever if a custom list isn't in `LISTS`
+  yet when it runs. Confirmed Factory Reset needs zero new logic beyond one key added to its
+  existing removal list — custom lists vanish for free on the resulting reload. Full detail in
+  BACKLOG.md's S24 technical note. Estimate: smaller than S16, comparable to S9's original
+  promotion story. No blockers — ready to implement once locked.
+
+  **Tester testability check (2026-08-26) — housekeeping catch, confirmed via
+  test-plans/S24-custom-lists.md directly rather than assumed:** review complete, all 14 test
+  cases have firm expected values; the one AC-level gap it surfaced (empty/whitespace-name
+  handling) was resolved directly by main the same day, no TC changes needed since TC24.9 was
+  already written to that reading. No blockers. **This confirmation should have been logged
+  here when it happened — closing that gap now, no content lost, same housekeeping category as
+  sprint 10's missed entry above.** **Sprint 11 LOCKED, 2026-08-26.** Both checks confirmed
+  clean with no blockers on either side.
+- **Outcome:** **LOCKED.** Breakdown, sequencing, developer sanity check, and tester testability
+  check all confirmed clean. Ready for Developer to implement — sequenced per the PO's priority
+  queue (see BACKLOG.md), which places S24 second overall, right after S26/S27.
+- **Carryover:** N/A — sprint not yet started (implementation is next, per the priority queue).
+
+## Sprint 12 — 2026-08-26 (S26 LOCKED 2026-08-31; S27 implements right behind it — see restart-verification note below)
+
+- **Goal:** Direct follow-on to S16: today a successful weather fetch is completely invisible to
+  the user beyond a silently-ticked checkbox — PO reported it "doesn't seem to do anything."
+  Adds visible confirmation for both directions the weather engine can change what's shown.
+- **Committed stories (proposed):** S26 and S27 (see BACKLOG.md for full AC on both). S26: two
+  PO-resolved behaviors — (1) auto-show gets a new transient, auto-dismissing toast notification
+  (new `showToast()` component — no toast pattern exists in this app yet — anchored outside the
+  Tools dropdown so it's visible regardless of Tools' open/closed state); (2) a
+  previously-auto-shown list whose trigger is no longer true gets a `window.confirm()` asking to
+  remove it, reusing S20's existing native-dialog pattern. Yes removes it and registers with the
+  existing `dismissedWeatherLists` map (prevents an immediate confusing re-show); No leaves it
+  as-is. S27: a link to the real NWS forecast page for the current destination, so the PO can
+  cross-check the app's read against the source — deliberately kept as its own story rather than
+  folded into S26 (related UI area/fetch cycle, but a conceptually distinct, independently
+  shippable concern; same granularity precedent as S8-S12/S18-S20/S24-S25), scoped small/low-weight
+  like S14's manifest story rather than given S26's full review depth. Corrected during scoping,
+  verified directly against `geocodeDestination()`: the lat/lon it returns isn't currently
+  retained anywhere the UI can read — needs capturing into a small in-memory variable, not "just
+  render what's already sitting there" as originally framed.
+- **Planning status:** AC drafted directly by scrum-master. Two design questions main left open,
+  both resolved directly (see QUESTIONS.md): a session-only "already declined for this
+  destination" tracker (keyed by listId+destination, modeled on `dismissedWeatherLists`)
+  suppresses repeat-prompting within one session but naturally resets on a fresh page load —
+  decided as correct behavior, not a limitation. Fetch failure also gets a toast now (flagged for
+  override, a real scope call) — reusing the same component, `console.warn` kept alongside it.
+  **Necessary new tracking, made explicit not invented:** a new `autoShownWeatherLists` map is
+  required to distinguish an auto-triggered list from a manually-checked one, since the PO's own
+  "previously auto-shown" phrasing already presupposes that distinction — without it, the removal
+  prompt could wrongly target a list the user turned on themselves for their own reasons.
+  Developer investigation point, not assumed: whether a formatted "city, state" display string
+  already exists from the geocoding step to reuse in message copy. Developer sanity check and
+  tester testability check both requested now. **Sequencing recommendation to main (not yet
+  locked):** logically follows S16 directly, but queues behind sprints 10 (S23) and 11 (S24/S25)
+  since both are already mid-flight/reviewed — not jumping the existing queue unless main would
+  rather reprioritize.
+
+  **Breakdown confirmed by main, 2026-08-26:** reviewed all four S26 decisions (session-only
+  repeat-prompt tracker, extending the toast to fetch failures, routing `autoShownWeatherLists`
+  to Developer's sanity check, sprint 12 sequencing) — all sound, no overrides. Confirmed the
+  "right after S16" note meant thematic follow-on, not queue-jumping ahead of S23/S24, resolving
+  the sequencing question directly rather than leaving it ambiguous. S27 added to this same
+  sprint after the fact (small, related, same sequencing) — not yet reviewed by main separately
+  given how low-weight it is, will flag if that changes.
+
+  **Developer sanity check on S26 (2026-08-26):** Real weight given, three findings, all
+  verified directly and folded into BACKLOG.md's S26 row (full detail there): (1) **design
+  simplification** — `dismissedWeatherLists` and the originally-proposed `autoShownWeatherLists`
+  are mutually exclusive by construction, so replaced with one merged `weatherListProvenance`
+  map (`'dismissed'` | `'auto'` | absent) instead of two independent booleans that could
+  otherwise represent an incoherent "both true" state; confirmed safe to rename the already-
+  shipped `dismissedWeatherLists` internals since the variable is fully IIFE-closed, never
+  exposed on `window`, so no existing black-box test can reference it by name. (2) **Real
+  correctness bug caught before any code existed:** the existing trigger-evaluation code calls
+  `setListVisible` unconditionally whenever a condition is true, so gating the toast on that same
+  unconditional call would have produced toast spam on every routine re-fetch, not just genuine
+  new auto-shows — fixed by checking "wasn't visible, now is" before firing the toast/writing
+  provenance, `setListVisible` itself stays unconditional and idempotent as today. (3)
+  **Destination display-copy fork resolved against real data:** confirmed a `display_name` field
+  exists in a live Nominatim response, but recommended (and adopted) using the user's own typed
+  destination instead, to guarantee message copy always matches what they typed. Also confirmed
+  by exhaustive reference-check (not "I don't see how it could") that no code path bypasses the
+  picker checkbox's own change-event handler for visibility changes, and clarified that S17's
+  "no `position: fixed`" rule is scoped to its own not-a-modal check, not a blanket ban that
+  would block the toast's natural implementation. No blockers — ready to implement once locked.
+- **Outcome:** S26's breakdown, sequencing, and developer sanity check all confirmed clean.
+
+  **Restart-verification note, 2026-08-31 (scrum-master, respawned after a deliberate team
+  restart to pick up a `.claude/settings.json` permission-allowlist update):** the line above
+  ("still awaiting tester testability check") was stale — re-verified directly against
+  test-plans/S26-weather-visible-confirmation.md and test-plans/S27-nws-forecast-link.md
+  themselves rather than trusting that belief forward. Both are actually complete: S26 has all
+  19 TCs (TC26.1-TC26.19) with a full testability-review summary and rendered verdict; S27 has
+  all 8 TCs (TC27.1-TC27.8) with the same. Both files' own closing "no blockers to starting
+  developer sanity check" line is leftover boilerplate predating each check's own completion,
+  not a live status. **S26 is fully locked** (AC + developer sanity check, three named findings
+  above + tester testability check, all confirmed done) — first in the implementation queue.
+  **S27's testability check is done too, but it has no recorded developer sanity check**
+  anywhere (this entry names three findings for S26 specifically; S27's own BACKLOG.md row and
+  this log have none) — given S27's AC scopes it as small/low-weight (same tier as S14, which
+  shipped with no separate sanity-check ceremony either), that quick confirmatory pass is
+  folded into Developer's S27 implementation kickoff rather than held as a separate blocking
+  round behind S26.
+- **Carryover:** N/A — S26 ready for Developer to implement now; S27 right behind it.
+
+## Priority Queue (PO-confirmed, 2026-08-26)
+
+PO confirmed a firm priority order across everything currently queued or parked. Full detail
+and reasoning in BACKLOG.md's "Priority Queue" section (near the top of that file) — this entry
+is the SPRINT_LOG-side cross-reference, not a duplicate.
+
+1. S26 + S27 (sprint 12) — in progress, awaiting Tester's testability check.
+2. S24 (sprint 11) — **LOCKED**, ready to implement next.
+3. S25 — behind S24, elevated from parked candidate to a confirmed queue position; still needs
+   its own full AC/sanity-check/testability-check pass before it can lock.
+4. S23 (sprint 10) — moved behind S24/S25 from its original "right after S16" sequencing;
+   developer sanity-check confirmation still outstanding regardless (see sprint 10 above).
+5. S15 — PO flagged directly as long-neglected, worth attention; needs a fresh planning round,
+   parked since sprint 4's split-out.
+6. S22 — explicitly optional, last, no AC drafted yet.
+
+**Sprint numbers reflect scoping chronology, not build order** — do not infer priority from
+ascending sprint number anymore; this queue is authoritative. Developer's implementation
+sequencing follows this order once S26/S27 clear their remaining check.
 
 ## Resume Notes — 2026-08-24, end of day
 

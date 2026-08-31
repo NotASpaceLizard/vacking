@@ -1,8 +1,11 @@
 # Test Plan — S21: Five new activity-specific lists (Hiking, Beach, Milly, Running, Skiing)
 
-**STATUS: DRAFT — testability review only, pending developer sanity check +
-implementation.** Sprint 8, alongside S1's CR. Requested with "same rigor as
-S17/S18-20."
+**STATUS: FORMALLY EXECUTED, 2026-08-26 — 9/9 PASS, zero defects.** Sprint 8,
+alongside S1's CR. Developer implemented and self-verified S1(CR)+S21
+together (16/16, see `vacking-tests-sprint8.js`). Formal pass below is
+tester's own independent script (`vacking-tests-s1cr-s21-formal.js`). Both
+non-blocking ordering notes below are now resolved by the real
+implementation — see the correction inline.
 
 **Story:** As a user, I want four new activity-specific packing lists
 (Hiking, Beach, Milly, Running) plus a Skiing list, so that I have ready-made
@@ -35,7 +38,9 @@ exactly, which is what TC21.5 below does.
 - **All five lists' content is fully specified, literal, ordered.** Direct
   analog of S1's TC1.4-1.6 pattern — read item text nodes in DOM order,
   compare against the exact array, for each of Hiking (9), Beach (10), Milly
-  (28), Running (9), Skiing (22).
+  (29 — corrected from this draft's original "(28)" undercount once
+  independently re-verified against the real implementation), Running (9),
+  Skiing (22).
 - **"Milly" needs no special-casing.** Just `name: 'Milly'`, rendered
   identically to `name: 'Clothes'` — testable as a plain string-equality
   check on the `<summary>` text, same as any other list. No pluralization,

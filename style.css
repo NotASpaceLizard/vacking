@@ -233,7 +233,8 @@ button:hover {
   margin-top: 0.5rem;
 }
 
-.add-item-form input[type="text"] {
+.add-item-form input[type="text"],
+.weather-controls input[type="text"] {
   font: inherit;
   flex: 1;
   min-width: 0;
@@ -242,6 +243,17 @@ button:hover {
   border-radius: 6px;
   background: var(--bg-page);
   color: var(--text);
+}
+
+/* S16: "Location & weather" sub-section - a single text input, same
+   treatment as the add-item-form input above (reuse, no new colors). */
+.weather-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.weather-controls input[type="text"] {
+  width: 100%;
 }
 
 /* S11/S19: ignored-/deleted-items panel content, grouped by list. Distinct

@@ -10,6 +10,7 @@
   var PERMANENT_ITEMS_KEY = 'packing-permanent-items-v1';
   var IGNORED_STORAGE_KEY = 'packing-ignored-items-v1';
   var DELETED_STORAGE_KEY = 'packing-deleted-items-v1';
+  var DESTINATION_STORAGE_KEY = 'packing-destination-v1';
 
   // Raw PO-supplied item names, in the PO's original order (BACKLOG.md).
   // Item ids are derived from these names below rather than hand-typed, to
@@ -321,6 +322,55 @@
     return visibleListIds.indexOf(listId) !== -1;
   }
 
+  function updateEmptyState() {
+    if (emptyStateEl) {
+      emptyStateEl.hidden = visibleListIds.length > 0;
+    }
+  }
+
+  // S16/S23 refactor (2026-08-26, developer sanity check - required, not
+  // optional): promoted out of a private closure that used to live inside
+  // init(), wired only to the picker's own checkboxes. There was no
+  // existing shared, callable path for anything else to change a list's
+  // visibility - S16's weather auto-show (and S23's future picker-grouping
+  // work) both need one. Single source of truth for "make a list visible
+  // or not," used identically whether the change came from the picker
+  // checkbox's own change handler or from code that never touched that
+  // checkbox at all (e.g. a forecast fetch completing): mutates
+  // `visibleListIds`, persists, flips the section's `hidden` attribute,
+  // ticks the picker's own checkbox (via the new `visibilityCheckboxesByListId`
+  // map - nothing retained a DOM reference to those checkboxes before this),
+  // and updates the empty-state/global-label derived UI. No persistence-
+  // timing race with the checkbox's own change handler - JS is single-
+  // threaded, and both paths now funnel through this exact function
+  // mutating/saving the same live `visibleListIds` array.
+  function setListVisible(listId, visible) {
+    var idx = visibleListIds.indexOf(listId);
+    if (visible && idx === -1) {
+      visibleListIds.push(listId);
+    } else if (!visible && idx !== -1) {
+      visibleListIds.splice(idx, 1);
+    }
+    saveVisibleListIds(visibleListIds);
+
+    var section = sectionsByListId[listId];
+    if (section) {
+      section.hidden = !visible;
+    }
+
+    var checkbox = visibilityCheckboxesByListId[listId];
+    if (checkbox) {
+      checkbox.checked = visible;
+    }
+
+    updateEmptyState();
+    // S7 (2026-08-26 CR): global control's scope is "currently displayed
+    // lists" - showing/hiding a list can flip its label even though no
+    // item's checked state changed. Per-list labels are unaffected by
+    // visibility, so only the global one needs recomputing here.
+    updateGlobalControlButton();
+  }
+
   // ---- Ignored-state persistence (S10) -----------------------------------
   // Its own storage key/object, parallel to and independent from
   // checked-state - ignoring an item must never touch its checked value,
@@ -437,6 +487,46 @@
 
   var sectionsByListId = {}; // listId -> that list's <details> element
   var itemRowsByListId = {}; // listId -> { itemId -> <li> element }
+  var visibilityCheckboxesByListId = {}; // listId -> the picker's <input type=checkbox> for it
+  // S26 (2026-08-26, developer sanity check - design simplification):
+  // replaces S16's original `dismissedWeatherLists` - that map and a
+  // separately-proposed `autoShownWeatherLists` would be mutually exclusive
+  // by construction (the auto-trigger logic already refuses to fire on
+  // anything currently dismissed), so one map with one of three states is
+  // the correct shape, not two independent booleans that could otherwise
+  // represent an incoherent "both true" state nothing would prevent. Values:
+  // `'dismissed'` (user explicitly turned this list off - a future
+  // auto-trigger must not re-force it back on, stronger than "never
+  // removes further"), `'auto'` (currently visible because a fetch
+  // auto-showed it, not because the user checked it themselves - this is
+  // the fact S26's removal-prompt needs to know before it can ask "remove
+  // this?" without also second-guessing a list the user turned on for
+  // their own reasons), or the key absent entirely (neutral - never
+  // touched, or the user's own manual check/uncheck fully owns it now).
+  // Session-only, in-memory, not persisted - keyed by listId. The
+  // 'dismissed'/neutral transitions are populated only from the picker
+  // checkbox's own real `change` event (setListVisible()'s programmatic
+  // `.checked` assignment does not dispatch one, so an auto-trigger's own
+  // checkbox update can never be mistaken for a manual one here); the
+  // 'auto' transition is written only at the trigger-evaluation decision
+  // point (applyWeatherTriggers), never inside setListVisible() itself -
+  // that function stays a pure mechanical setter with no opinion on why
+  // it's being called, same principle it already followed before S26.
+  var weatherListProvenance = {};
+  // S26: session-only, keyed by `listId + '::' + destination` - records
+  // "already asked and declined removal for this exact list at this exact
+  // destination," so a routine re-evaluation within one session doesn't
+  // nag repeatedly. Not persisted (modeled on weatherListProvenance's own
+  // session-only shape) - a fresh page load naturally starts a new
+  // session/tracker, so it can ask again then; keying by destination too
+  // (not just listId) means changing the destination and changing it back
+  // doesn't inappropriately carry over a stale decline.
+  var removalPromptDeclined = {};
+  var emptyStateEl = null; // the "No lists selected" <p>, set once in init()
+  var toastEl = null; // S26: the transient toast element, set once in init()
+  var toastDismissTimer = null; // S26: replace-not-queue - restarts on every new toast
+  var lastGeocodedCoords = null; // S27: most recent successful geocode this session, or null
+  var forecastLinkEl = null; // S27: retained <a> reference, set once in buildWeatherControls()
 
   // S18/S19 fix (developer sanity check, 2026-08-26, folded into BACKLOG.md
   // as a binding requirement): a row can now be hidden for two independent
@@ -1064,7 +1154,7 @@
   // "Show lists" trigger directly under Tools' "Show/hide lists" heading
   // doesn't exist). Same `.list-picker-options` class on the `<ul>` as
   // before, since nothing about the checkboxes themselves changed.
-  function buildListPickerOptions(onVisibilityChange) {
+  function buildListPickerOptions() {
     var ul = document.createElement('ul');
     ul.className = 'list-picker-options';
 
@@ -1076,8 +1166,27 @@
       checkbox.type = 'checkbox';
       checkbox.checked = isVisible(list.id);
       checkbox.addEventListener('change', function () {
-        onVisibilityChange(list.id, checkbox.checked);
+        // S16/S26: a real user interaction with a weatherTriggered list's
+        // own checkbox - track dismissal/re-acceptance so a future
+        // auto-trigger (and S26's removal-prompt) respects it (see
+        // weatherListProvenance above). Clearing fires on either direction,
+        // check or uncheck, not just re-check - a list the user manually
+        // touches at all is fully user-owned from that point, not left in
+        // an ambiguous state that could still trigger a future removal
+        // prompt or a suppressed auto-trigger.
+        if (list.weatherTriggered) {
+          if (checkbox.checked) {
+            delete weatherListProvenance[list.id];
+          } else {
+            weatherListProvenance[list.id] = 'dismissed';
+          }
+        }
+        setListVisible(list.id, checkbox.checked);
       });
+      // S16/S23: retained so setListVisible() can tick this checkbox from
+      // outside its own change event (e.g. a weather auto-show) - nothing
+      // kept a reference to these before this refactor.
+      visibilityCheckboxesByListId[list.id] = checkbox;
 
       var span = document.createElement('span');
       span.textContent = list.name;
@@ -1089,6 +1198,322 @@
     });
 
     return ul;
+  }
+
+  // ---- S16: weather-based recommendations ---------------------------------
+  // Destination persistence - own storage key, same pattern as every prior
+  // decision (separate concerns, separate keys).
+
+  function loadDestination() {
+    try {
+      return window.localStorage.getItem(DESTINATION_STORAGE_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function saveDestination(destination) {
+    try {
+      window.localStorage.setItem(DESTINATION_STORAGE_KEY, destination);
+    } catch (e) {
+      // Same fallback as other storage writes.
+    }
+  }
+
+  // Single small abstraction (PO-mandated design constraint): this is the
+  // ONLY function anything else in the app calls to get forecast data for a
+  // destination. A future worldwide-provider swap (e.g. open-meteo.com), if
+  // international support ever becomes relevant, stays localized to this
+  // one function's internals - callers never see Nominatim/NWS specifically,
+  // only "give me this destination's forecast periods, or null if it can't
+  // be found." Reuses veather's proven pattern (OpenStreetMap Nominatim
+  // geocoding + api.weather.gov forecast), both free/keyless.
+  // S27 (developer sanity check, 2026-08-26): also captures the most recent
+  // successful geocode's lat/lon into `lastGeocodedCoords` right here, at
+  // the exact point this specific call resolves/rejects - deliberately NOT
+  // one layer up in getForecastPeriodsForDestination()/runWeatherFetch(),
+  // which preserves this function's own single-abstraction boundary (no
+  // signature change, still the only thing anything else calls) and gets a
+  // real scope question right: a downstream NWS forecast-fetch failure
+  // (after a successful geocode) must NOT clear the link - the destination
+  // itself was found fine, so there's still a valid page to cross-check
+  // against, arguably more useful in that exact moment, not less. Only a
+  // geocode-level "not found" or a geocode-level network/HTTP failure
+  // clears it, matching S27's own literal "nothing geocoded yet... or the
+  // last attempt failed" reading.
+  function geocodeDestination(destination) {
+    var url = 'https://nominatim.openstreetmap.org/search?q='
+      + encodeURIComponent(destination) + '&countrycodes=us&format=json&limit=1';
+    return fetch(url).then(function (response) {
+      if (!response.ok) {
+        throw new Error('geocoding request failed: ' + response.status);
+      }
+      return response.json();
+    }).then(function (results) {
+      if (!Array.isArray(results) || results.length === 0) {
+        lastGeocodedCoords = null; // destination not found - not a network error
+        updateForecastLink();
+        return null;
+      }
+      lastGeocodedCoords = { lat: results[0].lat, lon: results[0].lon };
+      updateForecastLink();
+      return lastGeocodedCoords;
+    }).catch(function (err) {
+      lastGeocodedCoords = null;
+      updateForecastLink();
+      throw err; // preserve existing rejection propagation to runWeatherFetch's own .catch
+    });
+  }
+
+  function fetchNwsForecastPeriods(lat, lon) {
+    return fetch('https://api.weather.gov/points/' + lat + ',' + lon).then(function (response) {
+      if (!response.ok) {
+        throw new Error('NWS point lookup failed: ' + response.status);
+      }
+      return response.json();
+    }).then(function (pointData) {
+      var forecastUrl = pointData.properties && pointData.properties.forecast;
+      if (!forecastUrl) {
+        throw new Error('NWS point response missing a forecast URL');
+      }
+      return fetch(forecastUrl);
+    }).then(function (response) {
+      if (!response.ok) {
+        throw new Error('NWS forecast request failed: ' + response.status);
+      }
+      return response.json();
+    }).then(function (forecastData) {
+      var periods = forecastData.properties && forecastData.properties.periods;
+      return Array.isArray(periods) ? periods : [];
+    });
+  }
+
+  function getForecastPeriodsForDestination(destination) {
+    return geocodeDestination(destination).then(function (coords) {
+      if (!coords) {
+        return null;
+      }
+      return fetchNwsForecastPeriods(coords.lat, coords.lon);
+    });
+  }
+
+  // Trigger classification - confirmed against real live api.weather.gov
+  // payloads during the developer sanity check (not guessed): NWS forecast
+  // periods have `shortForecast`/`detailedForecast` (text),
+  // `probabilityOfPrecipitation.value` (numeric %, explicitly NOT the
+  // trigger signal - verified it doesn't cleanly separate rain from
+  // non-rain days), `temperature` (number), and `isDaytime` (boolean).
+
+  function periodText(period) {
+    return ((period.shortForecast || '') + ' ' + (period.detailedForecast || '')).toLowerCase();
+  }
+
+  // Rain/snow check every period regardless of `isDaytime` (developer's own
+  // call, adopted non-blocking) - day and night precipitation both
+  // reasonably answer "should I pack rain/snow gear."
+  function hasRainyDay(periods) {
+    return periods.some(function (period) { return /rain|shower/i.test(periodText(period)); });
+  }
+
+  function hasSnowDay(periods) {
+    return periods.some(function (period) { return /snow|flurr|blizzard/i.test(periodText(period)); });
+  }
+
+  // Critical, required-not-optional detail (genuine load-bearing catch from
+  // the developer sanity check): NWS periods alternate day/night, and a
+  // night period's `temperature` is that night's LOW, not a day's high -
+  // MUST filter to `isDaytime === true` specifically, or a mild day with a
+  // cold overnight low could incorrectly trigger Cold (or vice versa).
+  function hasColdDay(periods) {
+    return periods.some(function (period) {
+      return period.isDaytime === true && typeof period.temperature === 'number' && period.temperature <= 32;
+    });
+  }
+
+  var WEATHER_LIST_NAMES = { rain: 'Rain', cold: 'Cold', snow: 'Snow' };
+
+  // S26: new small reusable component - this app had no toast/snackbar
+  // pattern before this story. Anchored in <header> (built once in init(),
+  // NOT inside the Tools dropdown - see that call site's own comment),
+  // so it stays visible regardless of Tools' open/closed state, same
+  // visibility guarantee already established for the Tools button itself.
+  // `position: fixed` (style.css) is the standard, expected implementation
+  // for a transient, non-blocking, auto-dismissing affordance like this -
+  // S17's "no position: fixed" rule was scoped specifically to the Tools
+  // panel's own not-a-modal structural check, not a blanket app-wide ban.
+  // Replace-not-queue on a second toast (simplest option, nothing asked for
+  // multiple simultaneous toasts): restarts the dismiss timer and swaps the
+  // message rather than appending a second element or a queue.
+  function showToast(message) {
+    if (!toastEl) {
+      return;
+    }
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    if (toastDismissTimer) {
+      clearTimeout(toastDismissTimer);
+    }
+    toastDismissTimer = window.setTimeout(function () {
+      toastEl.hidden = true;
+      toastDismissTimer = null;
+    }, 5000);
+  }
+
+  // Auto-show side of S26 (one list at a time - see applyWeatherTriggers
+  // below for how results get combined into a single toast per fetch).
+  // Auto-show mechanism itself is exactly S16's existing one-directional
+  // nudge, unchanged: only ever calls setListVisible(..., true), never
+  // `false`. **Real correctness bug caught and fixed here (developer
+  // sanity check, before any code existed):** the AC's own "wasn't
+  // visible, now is" check MUST happen before calling setListVisible, not
+  // after - setListVisible is idempotent/unconditional exactly as before,
+  // so gating the toast on it directly (rather than on the visibility
+  // state *prior* to the call) would fire on every routine re-fetch that
+  // reconfirms an already-auto-shown list, not just the first genuine
+  // auto-show. Returns the list's display name if it was newly shown this
+  // call, or null otherwise, so the caller can combine multiple names into
+  // one toast rather than firing one per list.
+  function maybeAutoShow(listId, relevant) {
+    if (!relevant || weatherListProvenance[listId] === 'dismissed') {
+      return null;
+    }
+    var wasVisible = isVisible(listId);
+    setListVisible(listId, true);
+    if (wasVisible) {
+      return null; // routine re-fetch reconfirming an already-shown list - no toast, no provenance rewrite
+    }
+    weatherListProvenance[listId] = 'auto';
+    return WEATHER_LIST_NAMES[listId];
+  }
+
+  // Removal-prompt side of S26: only ever considers a list this app itself
+  // auto-showed (`weatherListProvenance[listId] === 'auto'`) - a list the
+  // user checked themselves for their own reasons is never second-guessed,
+  // regardless of what the current forecast says. Uses each list's raw
+  // relevance (not the auto-show-eligible version - e.g. Cold/Snow
+  // suppression only ever affects whether Cold gets auto-*shown*, never
+  // whether an already-shown Cold still counts as weather-relevant for
+  // removal purposes; a real cold day existing is still real, even where
+  // Snow's list already covers it too).
+  function maybeAskToRemove(listId, relevant, destination) {
+    if (relevant || weatherListProvenance[listId] !== 'auto' || !isVisible(listId)) {
+      return;
+    }
+    var key = listId + '::' + destination;
+    if (removalPromptDeclined[key]) {
+      return; // already asked and declined for this exact list+destination this session
+    }
+    var name = WEATHER_LIST_NAMES[listId];
+    var accepted = window.confirm(
+      'No ' + name.toLowerCase() + ' in the forecast for ' + destination + '. Remove ' + name + ' list?'
+    );
+    if (accepted) {
+      setListVisible(listId, false);
+      weatherListProvenance[listId] = 'dismissed'; // same effect a manual uncheck already gets - prevents an immediate re-show loop
+    } else {
+      removalPromptDeclined[key] = true;
+    }
+  }
+
+  // Evaluates all three triggers, applies the auto-show nudge (with S26's
+  // combined toast), and runs the removal-prompt check for anything this
+  // app previously auto-showed whose trigger is no longer true. Order:
+  // toast (if any) fires first, then any removal confirm(s) - `window.
+  // confirm()` blocks synchronously, but nothing here depends on a
+  // specific relative ordering beyond both eventually resolving correctly.
+  function applyWeatherTriggers(periods, destination) {
+    var rainRelevant = hasRainyDay(periods);
+    var snowRelevant = hasSnowDay(periods);
+    var coldRelevant = hasColdDay(periods);
+    // Cold/Snow suppression (PO's own suggestion, S16): applies only to
+    // Cold's own auto-*show* eligibility, never to its raw relevance used
+    // by the removal check below.
+    var coldAutoShowEligible = coldRelevant && !snowRelevant;
+
+    var shownNames = [];
+    [
+      maybeAutoShow('rain', rainRelevant),
+      maybeAutoShow('cold', coldAutoShowEligible),
+      maybeAutoShow('snow', snowRelevant)
+    ].forEach(function (name) {
+      if (name) {
+        shownNames.push(name);
+      }
+    });
+
+    if (shownNames.length > 0) {
+      var joined = shownNames.join(' and ');
+      var plural = shownNames.length > 1 ? 'lists' : 'list';
+      showToast(joined + ' in the forecast for ' + destination + ' — added ' + joined + ' ' + plural + '.');
+    }
+
+    maybeAskToRemove('rain', rainRelevant, destination);
+    maybeAskToRemove('cold', coldRelevant, destination);
+    maybeAskToRemove('snow', snowRelevant, destination);
+  }
+
+  // Runs the fetch + trigger evaluation for a destination. On failure
+  // (network down, geocoding finds nothing, malformed response, etc.): no
+  // auto-show fires, logged via `console.warn` (kept, not replaced) AND
+  // now also a toast (S26) - the whole point of this story is fixing
+  // "doesn't seem to do anything," and a silently-failing bad destination
+  // would leave that exact complaint alive for a different trigger.
+  // Deliberately NOT a toast for the ordinary "fetch succeeded, nothing
+  // triggered" case (S26) - expected to be the most frequent outcome, and
+  // a toast on every no-op fetch would become noise.
+  function runWeatherFetch(destination) {
+    if (!destination) {
+      return;
+    }
+    getForecastPeriodsForDestination(destination).then(function (periods) {
+      if (!periods) {
+        console.warn('Weather fetch: no forecast data found for "' + destination + '".');
+        showToast('Couldn’t find weather for "' + destination + '" — check the spelling?');
+        return;
+      }
+      applyWeatherTriggers(periods, destination);
+    }).catch(function (err) {
+      console.warn('Weather fetch failed for "' + destination + '":', err);
+      showToast('Couldn’t fetch weather for "' + destination + '" right now — try again later.');
+    });
+  }
+
+  // New "Location & weather" sub-section (S16) - builds out the slot S17
+  // reserved for this story. Flat `<h2>`-only pattern, same as "Show/hide
+  // lists"/"Reset options," since there's no per-item list to hide here,
+  // just a text input. Fetch fires on the input's `change` event (blur/
+  // Enter-commit semantics, resolved 2026-08-26: not per-keystroke, matches
+  // every other control in the app and avoids hammering a rate-limited
+  // keyless API on every character typed) - the value is trimmed before
+  // persisting/fetching, mirroring S8's existing trim-on-commit precedent.
+  function buildWeatherControls() {
+    var div = document.createElement('div');
+    div.className = 'weather-controls';
+
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Destination (US city, state)…';
+    input.value = loadDestination();
+    input.addEventListener('change', function () {
+      var destination = input.value.trim();
+      input.value = destination;
+      saveDestination(destination);
+      runWeatherFetch(destination);
+    });
+    // Bug fix (2026-08-26, PO usability report): Enter did nothing - only
+    // the native `change` event (fires on blur) was wired up. The
+    // blur-triggered design itself is correct/intentional (matches the
+    // locked AC, avoids a fetch-per-keystroke storm) - this just gives
+    // Enter a second way to reach the exact same commit path, reusing the
+    // `change` handler verbatim rather than duplicating its logic here.
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        input.blur();
+      }
+    });
+    div.appendChild(input);
+
+    return div;
   }
 
   // ---- S20: reset actions --------------------------------------------------
@@ -1157,6 +1582,7 @@
       window.localStorage.removeItem(DELETED_STORAGE_KEY);
       window.localStorage.removeItem(PERMANENT_ITEMS_KEY);
       window.localStorage.removeItem(VISIBLE_STORAGE_KEY);
+      window.localStorage.removeItem(DESTINATION_STORAGE_KEY); // S16 amendment
     } catch (e) {
       // localStorage unavailable - nothing was persisted in the first
       // place, but still reload below so this session's in-memory temp/
@@ -1214,7 +1640,7 @@
   // modal" structural check in the AC is satisfied by construction, not by
   // extra code. Structured as labeled sub-sections so S15/S16 have a
   // container to slot into later without re-architecting this one.
-  function buildToolsPanel(onVisibilityChange) {
+  function buildToolsPanel() {
     var details = document.createElement('details');
     details.className = 'tools-panel';
     // No `.open = true` - collapsed by default, same precedent as S5's old
@@ -1226,6 +1652,10 @@
 
     var content = document.createElement('div');
     content.className = 'tools-content';
+
+    // Final sub-section order, decided directly by PO (relayed by main,
+    // 2026-08-26): Show/hide lists, Location & weather, Ignored items,
+    // Deleted items, Reset options.
 
     // Sub-section 1: "Show/hide lists" - needs an explicit heading since
     // its own <details>/<summary> wrapper was stripped above. `<h2>`, not
@@ -1247,10 +1677,21 @@
     var listsHeading = document.createElement('h2');
     listsHeading.textContent = 'Show/hide lists';
     listsSection.appendChild(listsHeading);
-    listsSection.appendChild(buildListPickerOptions(onVisibilityChange));
+    listsSection.appendChild(buildListPickerOptions());
     content.appendChild(listsSection);
 
-    // Sub-section 2: "Ignored items" - relocated verbatim (see
+    // Sub-section 2 (S16): "Location & weather" - builds out the slot S17
+    // reserved for this story. Flat <h2>-only pattern, same as "Show/hide
+    // lists"/"Reset options" - just a text input, no per-item list to hide.
+    var weatherSection = document.createElement('div');
+    weatherSection.className = 'tools-subsection';
+    var weatherHeading = document.createElement('h2');
+    weatherHeading.textContent = 'Location & weather';
+    weatherSection.appendChild(weatherHeading);
+    weatherSection.appendChild(buildWeatherControls());
+    content.appendChild(weatherSection);
+
+    // Sub-section 3: "Ignored items" - relocated verbatim (see
     // buildIgnoredPanel); its own <summary>Ignored items</summary> already
     // reads as this sub-section's label, so no separate <h3> is added on
     // top of it.
@@ -1259,14 +1700,14 @@
     ignoredSection.appendChild(buildIgnoredPanel());
     content.appendChild(ignoredSection);
 
-    // Sub-section 3 (S19): "Deleted items" - same treatment as "Ignored
+    // Sub-section 4 (S19): "Deleted items" - same treatment as "Ignored
     // items" above, own <summary>/<details> intact, no separate heading.
     var deletedSection = document.createElement('div');
     deletedSection.className = 'tools-subsection';
     deletedSection.appendChild(buildDeletedPanel());
     content.appendChild(deletedSection);
 
-    // Sub-section 4 (S20): "Reset options" - flat <h2>-only pattern, same
+    // Sub-section 5 (S20): "Reset options" - flat <h2>-only pattern, same
     // as "Show/hide lists," since there's no per-item list to hide here.
     var resetSection = document.createElement('div');
     resetSection.className = 'tools-subsection';
@@ -1307,34 +1748,15 @@
     emptyState.className = 'empty-state';
     emptyState.textContent = 'No lists selected — use the dropdown above to show a list.';
     emptyState.hidden = visibleListIds.length > 0;
-
-    function updateEmptyState() {
-      emptyState.hidden = visibleListIds.length > 0;
-    }
+    emptyStateEl = emptyState; // S16/S23 refactor: module-level setListVisible()/updateEmptyState() need this reference
 
     // S17: Tools lives in the header, near <h1>, not inside #lists - always
     // visible regardless of list collapse/visibility state, and structurally
-    // independent of everything #lists holds.
-    var toolsPanel = buildToolsPanel(function (listId, visible) {
-      var idx = visibleListIds.indexOf(listId);
-      if (visible && idx === -1) {
-        visibleListIds.push(listId);
-      } else if (!visible && idx !== -1) {
-        visibleListIds.splice(idx, 1);
-      }
-      saveVisibleListIds(visibleListIds);
-
-      var section = sectionsByListId[listId];
-      if (section) {
-        section.hidden = !visible;
-      }
-      updateEmptyState();
-      // S7 (2026-08-26 CR): global control's scope is "currently displayed
-      // lists" - showing/hiding a list can flip its label even though no
-      // item's checked state changed. Per-list labels are unaffected by
-      // visibility, so only the global one needs recomputing here.
-      updateGlobalControlButton();
-    });
+    // independent of everything #lists holds. S16/S23 refactor: the picker's
+    // checkboxes now call the shared, module-level setListVisible() directly
+    // (see that function's own comment) instead of an inline closure here -
+    // buildToolsPanel() needs no callback argument anymore.
+    var toolsPanel = buildToolsPanel();
     if (header) {
       header.appendChild(toolsPanel);
     }
@@ -1355,6 +1777,14 @@
     // whatever state was already loaded from storage.
     refreshIgnoredPanel();
     refreshDeletedPanel();
+
+    // S16: fetch runs once on page load if a destination is already saved,
+    // so a returning user gets auto-show without re-typing - no manual
+    // "refresh" button required for MVP.
+    var savedDestination = loadDestination();
+    if (savedDestination) {
+      runWeatherFetch(savedDestination);
+    }
   }
 
   init();
