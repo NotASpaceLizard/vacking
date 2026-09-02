@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Status — Live</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-page: #1a1a1a;
+    --bg-card: #2a2a2a;
+    --border: #555;
+    --text: #ddd;
+    --text-muted: #999;
+    --accent: #4da6ff;
+    --ok: #4dbf6b;
+    --busy: #e0a94d;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg-page);
+    color: var(--text);
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    line-height: 1.4;
+  }
+  h1 { color: var(--accent); font-size: 1.4rem; margin-bottom: 0.15rem; }
+  .subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+  .subtitle .stale { color: var(--busy); font-weight: 600; }
+  .agents {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+  }
+  .card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    background: var(--bg-card);
+  }
+  .card .role {
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.35rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .dot.active, .dot.working { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .dot.standing-by { background: var(--text-muted); }
+  .card .task {
+    font-size: 0.9rem;
+    color: var(--text);
+  }
+  .card .status-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.25rem;
+  }
+  h2 {
+    font-size: 1.05rem;
+    color: var(--accent);
+    margin-bottom: 0.5rem;
+  }
+  .feed {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 2px solid var(--border);
+    padding-left: 1rem;
+  }
+  .feed li {
+    margin-bottom: 0.85rem;
+    position: relative;
+  }
+  .feed li::before {
+    content: "";
+    position: absolute;
+    left: -1.35rem;
+    top: 0.3rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .feed .who {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .feed .time {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-left: 0.4rem;
+  }
+  .feed .text {
+    display: block;
+    margin-top: 0.15rem;
+  }
+  .error {
+    color: #e06c6c;
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+  <h1>Team Status</h1>
+  <div class="subtitle" id="subtitle">Loading…</div>
+
+  <div class="agents" id="agents"></div>
+
+  <h2>Recent activity</h2>
+  <ul class="feed" id="feed"></ul>
+
+  <script>
+    var POLL_MS = 4000;
+    var STALE_AFTER_MS = 5 * 60 * 1000; // no update in 5 min looks stale, not "live"
+
+    function timeAgo(iso) {
+      var diffMs = Date.now() - new Date(iso).getTime();
+      if (diffMs < 0) diffMs = 0;
+      var s = Math.floor(diffMs / 1000);
+      if (s < 60) return s + 's ago';
+      var m = Math.floor(s / 60);
+      if (m < 60) return m + 'm ago';
+      var h = Math.floor(m / 60);
+      if (h < 24) return h + 'h ago';
+      return Math.floor(h / 24) + 'd ago';
+    }
+
+    function statusClass(status) {
+      return status.replace(/\s+/g, '-').toLowerCase();
+    }
+
+    function render(data) {
+      var subtitle = document.getElementById('subtitle');
+      var staleMs = Date.now() - new Date(data.updatedAt).getTime();
+      var staleNote = staleMs > STALE_AFTER_MS
+        ? ' — <span class="stale">no update in ' + timeAgo(data.updatedAt) + ', likely idle between turns</span>'
+        : '';
+      subtitle.innerHTML = 'Last updated ' + timeAgo(data.updatedAt) + staleNote +
+        ' · polls status.js every ' + (POLL_MS / 1000) + 's (not a live push feed — see note below)';
+
+      var agentsEl = document.getElementById('agents');
+      agentsEl.innerHTML = '';
+      Object.keys(data.agents).forEach(function (key) {
+        var a = data.agents[key];
+        var card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML =
+          '<div class="status-label">' + a.status + '</div>' +
+          '<div class="role"><span class="dot ' + statusClass(a.status) + '"></span>' + a.role + '</div>' +
+          '<div class="task">' + a.task + '</div>';
+        agentsEl.appendChild(card);
+      });
+
+      var feedEl = document.getElementById('feed');
+      feedEl.innerHTML = '';
+      data.events.slice(0, 30).forEach(function (e) {
+        var li = document.createElement('li');
+        li.innerHTML = '<span class="who">' + e.who + '</span><span class="time">' + timeAgo(e.time) + '</span>' +
+          '<span class="text">' + e.text + '</span>';
+        feedEl.appendChild(li);
+      });
+    }
+
+    // No fetch()/XHR here on purpose — file:// blocks both for local files
+    // (same reason script.js avoids ES modules). A fresh <script> tag has no
+    // such restriction, so each poll injects a cache-busted <script src="status.js">
+    // and reads window.STATUS_DATA once it loads.
+    var currentScript = null;
+    function poll() {
+      if (currentScript) currentScript.remove();
+      currentScript = document.createElement('script');
+      currentScript.src = 'status.js?_=' + Date.now();
+      currentScript.onload = function () {
+        if (window.STATUS_DATA) render(window.STATUS_DATA);
+      };
+      currentScript.onerror = function () {
+        document.getElementById('subtitle').innerHTML =
+          '<span class="error">Could not load status.js</span>';
+      };
+      document.body.appendChild(currentScript);
+    }
+
+    poll();
+    setInterval(poll, POLL_MS);
+  </script>
+
+  <p style="color:var(--text-muted); font-size:0.8rem; margin-top:2rem; border-top:1px solid var(--border); padding-top:1rem;">
+    This polls status.js, a file the Orchestrator updates as work happens — it is not a real-time push feed.
+    If nothing's actively happening in the session, this page will show the last known state rather than new movement.
+  </p>
+</body>
+</html>
