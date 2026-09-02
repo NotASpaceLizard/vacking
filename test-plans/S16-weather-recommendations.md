@@ -393,3 +393,14 @@ not blocking. Raw output:
 ```
 [PASS] TC16.19 Enter key commits the destination and fires the fetch, same outcome as blur - forecast requests fired=1 (expect 1); packing-destination-v1="Enter Test Town" (expect "Enter Test Town"); Rain auto-checked=true (expect true); input blurred after Enter=true (expect true)
 ```
+
+**Regression-citation convention, designated 2026-09-02 (Tester, resolving a
+149-vs-160 count discrepancy investigation elsewhere — see TEAM_LOG.md):**
+going forward, cite `vacking-tests-s16-formal.js` (currently 19/19,
+independently re-verified to include this same TC16.19 hotfix coverage) as
+S16's canonical regression-baseline script in any future "full regression
+re-run" summary — not `vacking-tests-s16.js` (21/21), which is Developer's
+own self-verification artifact, still valid and still fine to run, but not
+the citation of record. Every regression note since this hotfix has in fact
+been citing the developer script by habit, never the tester one — this note
+makes explicit what this file's own text (above) already implied.

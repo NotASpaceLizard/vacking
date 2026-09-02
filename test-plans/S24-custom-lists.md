@@ -118,25 +118,77 @@ control anywhere yet).
 
 ## Results
 
+**Formal Playwright pass executed 2026-09-02 (Tester), independently written
+script — `c:\tmp\pw-test\vacking-tests-tester-s24-s26-s27-formal.js` — not
+copied from Developer's own self-verification script
+(`vacking-tests-s24.js`); selectors/behavior confirmed directly against the
+on-disk `script.js` before writing assertions.**
+
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC24.1-TC24.14 | Pending — not yet implemented (TC24.5/24.6 also depend on Developer's sanity-check confirmation of the registration-ordering question; TC24.13 depends on S23 also being implemented) | | | |
+| TC24.1 | Create-list control exists, correctly placed | `node vacking-tests-tester-s24-s26-s27-formal.js` | input+button below the checkbox picker, same sub-section | input visible=true; buttonText="Create list"; sub-section child order = `H2`, `UL.list-picker-options`, `FORM.create-list-form` | PASS |
+| TC24.2 | Persists via `packing-custom-lists-v1` | same | entry present, survives reload | `stored=[{"id":"business-trip","name":"Business Trip"}]`; section present after reload | PASS |
+| TC24.3 | Id derives via `slugify(name)` | same | `data-list-id="business-trip"` | `data-list-id="business-trip"` | PASS |
+| TC24.4 | Collision (PO id "clothes", weatherTriggered id "rain") is a silent no-op | same | no duplicate/entry either time; input retains typed text | `packing-custom-lists-v1` unchanged (`null`) through both attempts; exactly 1 `clothes` section; input retained "Clothes" then "Rain" | PASS |
+| TC24.5 | New list auto-shows immediately, registered before `setListVisible` | same | section not hidden, checkbox checked, with no reload | `section.hidden=false`, `checkbox.checked=true` immediately after creation | PASS |
+| TC24.6 | New list's section+checkbox append at the end, in creation order | same | both new lists after Rain/Cold/Snow, in creation order | main-page tail = `["ski-trip","golf-trip"]`; picker tail = `["Ski Trip","Golf Trip"]`; `snow` index (10) precedes `ski-trip` index (11) | PASS |
+| TC24.7 | Full per-list infra reuse (S2/S6/S8/S9/S10/S18) on a new custom list | same | all behave identically to a PO list's own proven behavior | collapse toggled true→false; temp item added ("Sea sickness pills"); bulk label "Select all"→"Deselect all" on check; Save removed the temp badge; Ignore hid the row in place; Delete (via the Ignored panel's own entry, since the main-list row is now hidden — real usage path, not a forced click) hid it further | PASS |
+| TC24.8 | Vacuous-scope bulk control on a brand-new (0-item) custom list | same | label "Select all," click harmless no-op | label="Select all"; 0 items after click; 0 dialogs | PASS |
+| TC24.9 | Empty/whitespace-only name is a silent no-op | same | no entry, input retains typed text | both attempts produced `null` (no `packing-custom-lists-v1` entry); input retained `"   "` | PASS |
+| TC24.10 | No `window.confirm()` on creation | same | 0 dialog events | 0 dialogs fired | PASS |
+| TC24.11 | Factory Reset clears `packing-custom-lists-v1`, removes the list via the existing reload, no new teardown code needed | same | key cleared, section gone after reload | `packing-custom-lists-v1` = `null`; 0 matching sections after Factory Reset's reload | PASS |
+| TC24.12 | "Restore original items" never touches custom-list content | same | custom-list item stays deleted (source is never `'po'`) | 0 items restored/reappeared in the custom list after running "Restore original items" (item was a spliced-out temp delete, never `'po'`-sourced) | PASS |
+| TC24.13 | Regression: S23's picker-wide bulk control includes a list created after Tools first rendered | same | — | **N/A — not executable.** S23 (bulk "Select all"/"Deselect all" for the lists picker) is confirmed not yet implemented (grepped `script.js`: no bulk-control code exists in "Show/hide lists"), consistent with BACKLOG.md's priority queue placing S23 behind S24/S25/S28/S29. Not a defect — this TC's own dependency simply hasn't arrived yet; re-run once S23 ships. | N/A |
+| TC24.14 | No console/pageerror during list creation (incl. collision + empty-name attempts) | same | none | 0 console errors, 0 page errors across several creates + a collision attempt + an empty-name attempt | PASS |
 
-**Overall verdict:** Not yet executed — testability review complete, all 14
-test cases now have firm, unambiguous expected values. The one AC-level gap
-this review surfaced (empty/whitespace-name handling) was resolved directly
-by main the same day — see "Resolved by main's direct decision" above and
-QUESTIONS.md; TC24.9 needed no change, already written to the confirmed
-reading. The genuinely open architectural question this story itself
-raises — whether "iterates `LISTS` generically" assumptions hold once list
-membership is dynamic — is correctly routed to Developer's sanity check by
-the AC's own text, not something I'm resolving or escalating here; TC24.5/
-24.6 are written to the AC's stated expectation, flagged as pending that
-confirmation rather than assumed. Everything else is concrete and testable,
-largely by direct extension of S16's `setListVisible`/registration-map
-precedent and S1(CR)/S21's already-proven per-list infrastructure reuse
-pattern.
+**Overall verdict: 13/13 executable test cases PASS, zero defects.** TC24.13
+is correctly marked N/A rather than failed — its own prerequisite (S23) does
+not exist in the codebase yet, confirmed directly rather than assumed;
+nothing about S24 itself is implicated. Both scrutiny items flagged during
+the testability review (TC24.5's registration-ordering, TC24.6's
+append-at-the-end ordering) are now independently confirmed correct, not
+just claimed by Developer's self-verification. Two test-script bugs were
+caught and fixed during execution (documented in the script's own inline
+comments, not app defects): TC24.7 initially left its list collapsed after
+testing S2's toggle, making the add-item form unfillable; and TC24.7's
+S18-delete step initially force-clicked a Delete button on a row already
+hidden by Ignore, when the real user path is to delete from the Ignored
+panel's own entry instead — both fixed, then re-run clean. **BACKLOG.md's
+S24 row is clear to move from `In Review` to `Done`** on this evidence —
+reported to Scrum Master.
 
 ## Commands run and output
 
-(To be filled in at execution time — no build exists yet.)
+```
+cd c:\tmp\pw-test
+node vacking-tests-tester-s24-s26-s27-formal.js
+```
+
+Full raw console output (S24 portion; full script also covers S26/S27, see
+those test plans for the rest):
+
+```
+[PASS] TC24.1 - input visible=true buttonText="Create list" order=["H2.","UL.list-picker-options","FORM.create-list-form"]
+[PASS] TC24.2 - stored=[{"id":"business-trip","name":"Business Trip"}] sectionAfterReload=1
+[PASS] TC24.3 - data-list-id="business-trip"
+[PASS] TC24.4 - before=null afterClothes=null afterRain=null clothesSections=1 inputRetained=[Clothes,Rain]
+[PASS] TC24.5 - section.hidden=false checkbox.checked=true (no reload)
+[PASS] TC24.6 - mainOrderTail=["ski-trip","golf-trip"] pickerOrderTail=["Ski Trip","Golf Trip"] snowIdx=10 skiIdx=11
+[PASS] TC24.7 - collapse true->false; item="Sea sickness pills"; label Select all->Deselect all; badgeGoneAfterSave=true; ignoredHidden=true; deletedHidden=true
+[PASS] TC24.8 - label="Select all" itemsAfterClick=0 dialogs=0
+[PASS] TC24.9 - afterEmpty=null afterWhitespace=null inputRetained="   "
+[PASS] TC24.10 - dialogs fired=0
+[PASS] TC24.11 - custom-lists-key=null sectionPresent=0
+[PASS] TC24.12 - items remaining in custom list after Restore original items=0 (temp item was spliced by Delete, never restorable — Restore original items only touches source==='po')
+[N/A ] TC24.13 - S23 (bulk Select-all/Deselect-all for the lists picker) is not implemented yet — confirmed via grep of script.js (no bulk-control code exists in "Show/hide lists"), consistent with BACKLOG.md's priority queue placing S23 behind S24/S25/S28/S29. Not executable, not a defect. speculativeSelectorFound=false
+[PASS] TC24.14 - consoleErrors=[] pageErrors=[]
+```
+
+**Regression-citation convention, designated 2026-09-02 (Tester, resolving a
+149-vs-160 regression-count discrepancy investigation — see TEAM_LOG.md):**
+`vacking-tests-tester-s24-s26-s27-formal.js` (this file's own script, 41
+TCs) is the canonical regression-baseline citation for S24 going forward —
+supersedes Developer's own self-verification script (`vacking-tests-s24.js`,
+13/13) as the citation of record in future "full regression re-run"
+summaries, same convention now applied to S16/S26/S27. Developer's script
+remains valid to run for a fast self-check, just isn't the one to cite.

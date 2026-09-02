@@ -15,6 +15,7 @@
     --accent: #4da6ff;
     --ok: #4dbf6b;
     --busy: #e0a94d;
+    --blocked: #e06c6c;
   }
   body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -28,6 +29,121 @@
   h1 { color: var(--accent); font-size: 1.4rem; margin-bottom: 0.15rem; }
   .subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
   .subtitle .stale { color: var(--busy); font-weight: 600; }
+  .subtitle code {
+    font-family: ui-monospace, Consolas, monospace;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.05rem 0.3rem;
+  }
+
+  /* Top-of-page callouts — Last Updated / Last Push. These used to be a
+     single gray line under the header, easy to miss; now they get the same
+     visual weight as an agent card, since staleness/push-freshness is
+     exactly the kind of thing someone glancing at this page needs first. */
+  .top-status {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.75rem;
+    margin: 0.75rem 0 1.25rem;
+  }
+  .top-status-box {
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    background: var(--bg-card);
+  }
+  .top-status-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .top-status-value {
+    font-size: 1.15rem;
+    font-weight: 600;
+  }
+  .top-status-note {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+  .top-status-note .stale { color: var(--busy); font-weight: 600; }
+  .top-status-note code {
+    font-family: ui-monospace, Consolas, monospace;
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.05rem 0.3rem;
+  }
+  /* Only lights up amber when there's something actually waiting — quiet
+     ("None") the rest of the time, so it doesn't become ignorable chrome. */
+  .top-status-box.has-question {
+    border-color: var(--busy);
+    background: rgba(224, 169, 77, 0.12);
+  }
+  .top-status-box.has-question .top-status-label,
+  .top-status-box.has-question .top-status-value {
+    color: var(--busy);
+  }
+
+  /* Graduated staleness on "Last Updated" — a rough proxy, not a claim of
+     certainty. Thresholds are calibrated against this project's own real
+     turn durations (seconds up to ~90 minutes for the biggest rewrite
+     tonight), not a guess — so legitimate long work sits at "worth a peek"
+     rather than false-alarming into "probably stuck." */
+  .top-status-box.stale-yellow { border-color: #d9c94d; }
+  .top-status-box.stale-yellow .top-status-label,
+  .top-status-box.stale-yellow .top-status-value { color: #d9c94d; }
+
+  .top-status-box.stale-orange { border-color: var(--busy); }
+  .top-status-box.stale-orange .top-status-label,
+  .top-status-box.stale-orange .top-status-value { color: var(--busy); }
+
+  .top-status-box.stale-red {
+    border-color: var(--blocked);
+    animation: stale-glow 1.6s ease-in-out infinite;
+  }
+  .top-status-box.stale-red .top-status-label,
+  .top-status-box.stale-red .top-status-value { color: var(--blocked); }
+  @keyframes stale-glow {
+    0%, 100% { box-shadow: 0 0 4px 0 rgba(224, 108, 108, 0.4); }
+    50% { box-shadow: 0 0 14px 3px rgba(224, 108, 108, 0.85); }
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.25rem;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Status color/text helpers — never rely on color alone (colorblind-safe):
+     every status pairs a shape (dot), a unicode glyph, and text. */
+  .sc-ok { color: var(--ok); }
+  .sc-busy { color: var(--busy); }
+  .sc-blocked { color: var(--blocked); }
+  .sc-muted { color: var(--text-muted); }
+  .sc-accent { color: var(--accent); }
+
   .agents {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -42,32 +158,24 @@
   }
   .card .role {
     font-weight: 600;
-    font-size: 1rem;
+    font-size: 1.05rem;
     margin-bottom: 0.35rem;
+  }
+  .card .status-line {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
     display: flex;
     align-items: center;
     gap: 0.4rem;
   }
-  .dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    display: inline-block;
-    flex-shrink: 0;
+  .status-icon {
+    font-size: 0.95rem;
+    line-height: 1;
   }
-  .dot.active, .dot.working { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
-  .dot.standing-by { background: var(--text-muted); }
-  .dot.blocked, .dot[class*="blocked"] { background: #e06c6c; box-shadow: 0 0 6px #e06c6c; }
   .card .task {
     font-size: 0.9rem;
     color: var(--text);
-  }
-  .card .status-label {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    margin-bottom: 0.25rem;
   }
   h2 {
     font-size: 1.05rem;
@@ -108,24 +216,147 @@
     display: block;
     margin-top: 0.15rem;
   }
-  .error {
-    color: #e06c6c;
+
+  /* Feed pagination — 10 events/page. Without this the feed just grew
+     forever (or, before that, silently truncated at 30 with no way to see
+     anything older); this keeps every event reachable without an
+     ever-lengthening page. */
+  .feed-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 0.9rem;
+  }
+  .page-btn {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 0.35rem 0.75rem;
+    cursor: pointer;
+    font: inherit;
     font-size: 0.85rem;
   }
+  .page-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .page-btn:disabled { opacity: 0.4; cursor: default; }
+  .page-indicator { color: var(--text-muted); font-size: 0.85rem; }
+
+  /* Backlog tab */
+  .backlog-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .backlog-table th {
+    text-align: left;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .backlog-table td {
+    padding: 0.55rem 0.6rem;
+    border-bottom: 1px solid #3a3a3a;
+    vertical-align: top;
+  }
+  .backlog-table tr:last-child td { border-bottom: none; }
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    background: var(--bg-page);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+  .story-id { font-weight: 600; }
+  .story-title { color: var(--text-muted); font-size: 0.8rem; margin-top: 0.1rem; }
+  .story-status {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-weight: 600;
+  }
+
+  .error {
+    color: var(--blocked);
+    font-size: 0.85rem;
+  }
+  .legend {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    margin: -0.5rem 0 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
 </style>
 </head>
 <body>
   <h1>Team Status</h1>
-  <div class="subtitle" id="subtitle">Loading…</div>
 
-  <div class="agents" id="agents"></div>
+  <div class="top-status">
+    <div class="top-status-box" id="box-updated">
+      <div class="top-status-label">Last Updated</div>
+      <div class="top-status-value" id="updated-value">Loading…</div>
+      <div class="top-status-note" id="updated-note"></div>
+    </div>
+    <div class="top-status-box">
+      <div class="top-status-label">Last Push</div>
+      <div class="top-status-value" id="push-value">Loading…</div>
+      <div class="top-status-note" id="push-note"></div>
+    </div>
+    <div class="top-status-box" id="box-question">
+      <div class="top-status-label">Outstanding Questions for PO</div>
+      <div class="top-status-value" id="question-value">Loading…</div>
+      <div class="top-status-note" id="question-note"></div>
+    </div>
+  </div>
 
-  <h2>Recent activity</h2>
-  <ul class="feed" id="feed"></ul>
+  <div class="tabs">
+    <button class="tab-btn active" data-view="view-status">Team Status</button>
+    <button class="tab-btn" data-view="view-backlog">Backlog</button>
+  </div>
+
+  <div class="view active" id="view-status">
+    <div class="legend" id="legend"></div>
+    <div class="agents" id="agents"></div>
+
+    <h2>Recent activity</h2>
+    <ul class="feed" id="feed"></ul>
+    <div class="feed-pagination" id="feed-pagination"></div>
+  </div>
+
+  <div class="view" id="view-backlog">
+    <div class="subtitle" id="backlog-subtitle">Loading…</div>
+    <table class="backlog-table">
+      <thead>
+        <tr><th>#</th><th>Story</th><th>Status</th></tr>
+      </thead>
+      <tbody id="backlog-body"></tbody>
+    </table>
+  </div>
 
   <script>
     var POLL_MS = 4000;
-    var STALE_AFTER_MS = 5 * 60 * 1000; // no update in 5 min looks stale, not "live"
+    // Graduated staleness thresholds — a rough "is anything happening" proxy,
+    // not a claim of certainty. Calibrated against this project's own real
+    // turn durations (seconds up to ~90 minutes for the biggest single
+    // rewrite so far), so legitimate long work lands on "worth a peek," not
+    // a false "probably stuck."
+    var STALE_YELLOW_MS = 20 * 60 * 1000;
+    var STALE_ORANGE_MS = 45 * 60 * 1000;
+    var STALE_RED_MS = 90 * 60 * 1000;
+    var FEED_PAGE_SIZE = 10;
+    var feedEvents = [];
+    var feedPage = 0; // 0-indexed; page 0 = newest events
 
     function timeAgo(iso) {
       var diffMs = Date.now() - new Date(iso).getTime();
@@ -139,67 +370,211 @@
       return Math.floor(h / 24) + 'd ago';
     }
 
-    function statusClass(status) {
-      return status.replace(/\s+/g, '-').toLowerCase();
+    // Every status maps to exactly one {icon, cls, label} triple — shared by
+    // agent cards and backlog rows so a given lifecycle stage always looks the
+    // same everywhere. No dots: the glyph plus the text label is the whole
+    // signal, so it still reads correctly in grayscale.
+    //
+    // "Active" and "working" were never actually different things (one was
+    // just the Orchestrator's own word for the same state) — collapsed to a
+    // single "Working". Same for "locked" and "ready" — collapsed to "Locked".
+    // "In Review" (a story mid-testing) and "Standing by" (an agent idle,
+    // waiting/pending on something) stayed separate — those really are
+    // different situations. "Not Started" (nothing begun yet, but queued
+    // soon) and "Parked" (deliberately shelved/optional) also stayed separate
+    // for the same reason.
+    //
+    // Order matters below — first match wins, and some words could otherwise
+    // match more than one bucket (e.g. "Parked — needs fresh planning"
+    // contains both "parked" and "needs").
+    function statusMeta(status) {
+      var s = (status || '').toLowerCase();
+      if (s.indexOf('block') !== -1) return { icon: '✖', cls: 'sc-blocked', label: 'Blocked' };
+      if (s.indexOf('done') !== -1 || s.indexOf('implement') !== -1 || s.indexOf('closed') !== -1 || s.indexOf('complete') !== -1) return { icon: '✓', cls: 'sc-ok', label: 'Done' };
+      if (s.indexOf('review') !== -1) return { icon: '⌛︎', cls: 'sc-busy', label: 'In Review' };
+      if (s.indexOf('progress') !== -1 || s.indexOf('active') !== -1 || s.indexOf('work') !== -1) return { icon: '⟳', cls: 'sc-ok', label: 'Working' };
+      if (s.indexOf('lock') !== -1 || s.indexOf('ready') !== -1) return { icon: '◆', cls: 'sc-accent', label: 'Locked' };
+      if (s.indexOf('parked') !== -1 || s.indexOf('optional') !== -1) return { icon: '⛱', cls: 'sc-muted', label: 'Parked' };
+      if (s.indexOf('stand') !== -1 || s.indexOf('wait') !== -1 || s.indexOf('pending') !== -1) return { icon: '⏸', cls: 'sc-muted', label: 'Standing by' };
+      if (s.indexOf('not started') !== -1 || s.indexOf('needs') !== -1) return { icon: '○', cls: 'sc-muted', label: 'Not Started' };
+      return { icon: '•', cls: 'sc-muted', label: status };
     }
 
-    function render(data) {
-      var subtitle = document.getElementById('subtitle');
+    function renderLegend() {
+      var items = [
+        statusMeta('not started'), statusMeta('locked'), statusMeta('working'),
+        statusMeta('in review'), statusMeta('done'), statusMeta('standing by'),
+        statusMeta('parked'), statusMeta('blocked')
+      ];
+      document.getElementById('legend').innerHTML = items.map(function (m) {
+        return '<span class="' + m.cls + '"><span class="status-icon">' + m.icon + '</span>' + m.label + '</span>';
+      }).join('');
+    }
+
+    function renderTopStatus(data) {
+      var updatedBox = document.getElementById('box-updated');
+      var updatedValue = document.getElementById('updated-value');
+      var updatedNote = document.getElementById('updated-note');
       var staleMs = Date.now() - new Date(data.updatedAt).getTime();
-      var staleNote = staleMs > STALE_AFTER_MS
-        ? ' — <span class="stale">no update in ' + timeAgo(data.updatedAt) + ', likely idle between turns</span>'
-        : '';
-      subtitle.innerHTML = 'Last updated ' + timeAgo(data.updatedAt) + staleNote +
-        ' · polls status.js every ' + (POLL_MS / 1000) + 's (not a live push feed — see note below)';
+      updatedBox.classList.remove('stale-yellow', 'stale-orange', 'stale-red');
+      updatedValue.textContent = timeAgo(data.updatedAt);
+      if (staleMs > STALE_RED_MS) {
+        updatedBox.classList.add('stale-red');
+        updatedNote.innerHTML = '<span class="stale">no update in ' + timeAgo(data.updatedAt) + ' — worth checking, even our longest turn tonight didn\'t run this long</span>';
+      } else if (staleMs > STALE_ORANGE_MS) {
+        updatedBox.classList.add('stale-orange');
+        updatedNote.innerHTML = '<span class="stale">no update in ' + timeAgo(data.updatedAt) + ' — quiet a while, worth a peek</span>';
+      } else if (staleMs > STALE_YELLOW_MS) {
+        updatedBox.classList.add('stale-yellow');
+        updatedNote.innerHTML = '<span class="stale">no update in ' + timeAgo(data.updatedAt) + ', likely idle between turns</span>';
+      } else {
+        updatedNote.textContent = 'polls every ' + (POLL_MS / 1000) + 's — not a live push feed';
+      }
 
-      var agentsEl = document.getElementById('agents');
-      agentsEl.innerHTML = '';
-      Object.keys(data.agents).forEach(function (key) {
-        var a = data.agents[key];
-        var card = document.createElement('div');
-        card.className = 'card';
-        card.innerHTML =
-          '<div class="status-label">' + a.status + '</div>' +
-          '<div class="role"><span class="dot ' + statusClass(a.status) + '"></span>' + a.role + '</div>' +
-          '<div class="task">' + a.task + '</div>';
-        agentsEl.appendChild(card);
-      });
+      var pushValue = document.getElementById('push-value');
+      var pushNote = document.getElementById('push-note');
+      var p = data.lastPush;
+      if (!p) {
+        pushValue.textContent = '—';
+        pushNote.textContent = 'no push recorded yet';
+      } else {
+        pushValue.textContent = timeAgo(p.time);
+        pushNote.innerHTML = '<code>' + p.sha + '</code> "' + p.subject + '"';
+      }
 
+      var box = document.getElementById('box-question');
+      var qValue = document.getElementById('question-value');
+      var qNote = document.getElementById('question-note');
+      var q = data.pendingQuestion;
+      if (!q || !q.asked) {
+        box.classList.remove('has-question');
+        qValue.textContent = 'None';
+        qNote.textContent = '';
+      } else {
+        box.classList.add('has-question');
+        qValue.textContent = 'Yes — asked ' + timeAgo(q.time);
+        qNote.textContent = q.summary;
+      }
+    }
+
+    function renderFeedPage() {
       var feedEl = document.getElementById('feed');
+      var pagEl = document.getElementById('feed-pagination');
+      var total = feedEvents.length;
+
+      if (total === 0) {
+        feedEl.innerHTML = '';
+        pagEl.innerHTML = '';
+        return;
+      }
+
+      var maxPage = Math.ceil(total / FEED_PAGE_SIZE) - 1;
+      if (feedPage > maxPage) feedPage = maxPage;
+      if (feedPage < 0) feedPage = 0;
+
+      var start = feedPage * FEED_PAGE_SIZE;
       feedEl.innerHTML = '';
-      data.events.slice(0, 30).forEach(function (e) {
+      feedEvents.slice(start, start + FEED_PAGE_SIZE).forEach(function (e) {
         var li = document.createElement('li');
         li.innerHTML = '<span class="who">' + e.who + '</span><span class="time">' + timeAgo(e.time) + '</span>' +
           '<span class="text">' + e.text + '</span>';
         feedEl.appendChild(li);
       });
+
+      if (total <= FEED_PAGE_SIZE) {
+        pagEl.innerHTML = '';
+        return;
+      }
+      pagEl.innerHTML =
+        '<button class="page-btn" id="feed-newer"' + (feedPage <= 0 ? ' disabled' : '') + '>&larr; Newer</button>' +
+        '<span class="page-indicator">Page ' + (feedPage + 1) + ' of ' + (maxPage + 1) + '</span>' +
+        '<button class="page-btn" id="feed-older"' + (feedPage >= maxPage ? ' disabled' : '') + '>Older &rarr;</button>';
+      document.getElementById('feed-newer').addEventListener('click', function () { feedPage--; renderFeedPage(); });
+      document.getElementById('feed-older').addEventListener('click', function () { feedPage++; renderFeedPage(); });
+    }
+
+    function renderStatus(data) {
+      var agentsEl = document.getElementById('agents');
+      agentsEl.innerHTML = '';
+      Object.keys(data.agents).forEach(function (key) {
+        var a = data.agents[key];
+        var meta = statusMeta(a.status);
+        var card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML =
+          '<div class="role">' + a.role + '</div>' +
+          '<div class="status-line ' + meta.cls + '">' +
+          '<span class="status-icon">' + meta.icon + '</span>' + a.status + '</div>' +
+          '<div class="task">' + a.task + '</div>';
+        agentsEl.appendChild(card);
+      });
+
+      feedEvents = data.events || [];
+      renderFeedPage();
+    }
+
+    function renderBacklog(data) {
+      var subtitle = document.getElementById('backlog-subtitle');
+      subtitle.textContent = 'Priority order per BACKLOG.md — last updated ' + timeAgo(data.updatedAt);
+
+      var body = document.getElementById('backlog-body');
+      body.innerHTML = '';
+      data.stories.forEach(function (s) {
+        var meta = statusMeta(s.status);
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td><span class="rank-badge">' + s.rank + '</span></td>' +
+          '<td><span class="story-id">' + s.id + '</span><div class="story-title">' + s.title + '</div></td>' +
+          '<td><span class="story-status ' + meta.cls + '"><span class="status-icon">' + meta.icon + '</span>' + s.status + '</span></td>';
+        body.appendChild(tr);
+      });
     }
 
     // No fetch()/XHR here on purpose — file:// blocks both for local files
     // (same reason script.js avoids ES modules). A fresh <script> tag has no
-    // such restriction, so each poll injects a cache-busted <script src="status.js">
-    // and reads window.STATUS_DATA once it loads.
-    var currentScript = null;
-    function poll() {
-      if (currentScript) currentScript.remove();
-      currentScript = document.createElement('script');
-      currentScript.src = 'status.js?_=' + Date.now();
-      currentScript.onload = function () {
-        if (window.STATUS_DATA) render(window.STATUS_DATA);
+    // such restriction, so each poll injects cache-busted <script src="...">
+    // tags and reads the global each file sets once it loads.
+    var liveScripts = {};
+    function loadScript(src, onload) {
+      if (liveScripts[src]) liveScripts[src].remove();
+      var el = document.createElement('script');
+      el.src = src + '?_=' + Date.now();
+      el.onload = onload;
+      el.onerror = function () {
+        document.getElementById('updated-value').innerHTML =
+          '<span class="error">Could not load ' + src + '</span>';
       };
-      currentScript.onerror = function () {
-        document.getElementById('subtitle').innerHTML =
-          '<span class="error">Could not load status.js</span>';
-      };
-      document.body.appendChild(currentScript);
+      document.body.appendChild(el);
+      liveScripts[src] = el;
     }
 
+    function poll() {
+      loadScript('status.js', function () {
+        if (window.STATUS_DATA) { renderTopStatus(window.STATUS_DATA); renderStatus(window.STATUS_DATA); }
+      });
+      loadScript('backlog-status.js', function () {
+        if (window.BACKLOG_STATUS) renderBacklog(window.BACKLOG_STATUS);
+      });
+    }
+
+    // Tabs
+    var tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        tabButtons.forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('active'); });
+        document.getElementById(btn.dataset.view).classList.add('active');
+      });
+    });
+
+    renderLegend();
     poll();
     setInterval(poll, POLL_MS);
   </script>
 
   <p style="color:var(--text-muted); font-size:0.8rem; margin-top:2rem; border-top:1px solid var(--border); padding-top:1rem;">
-    This polls status.js, a file the Orchestrator updates as work happens — it is not a real-time push feed.
+    This polls status.js and backlog-status.js, files the Orchestrator updates as work happens — it is not a real-time push feed.
     If nothing's actively happening in the session, this page will show the last known state rather than new movement.
   </p>
 </body>

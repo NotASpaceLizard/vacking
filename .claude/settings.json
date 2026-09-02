@@ -12,12 +12,14 @@
       "Bash(curl -s *)",
       "Bash(winget --version)",
       "Bash(where *)",
-      "Bash(grep *)",
       "Bash(cat *)",
       "Bash(ls *)",
       "Bash(wc *)",
       "Bash(head *)",
-      "Bash(tail *)"
+      "Bash(tail *)",
+      "Bash(cd *)",
+      "Bash(echo *)",
+      "Bash(pwd)"
     ]
   }
 }

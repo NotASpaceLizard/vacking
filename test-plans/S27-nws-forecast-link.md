@@ -72,18 +72,63 @@ anywhere yet).
 
 ## Results
 
+**Formal Playwright pass executed 2026-09-02 (Tester), independently written
+script — `c:\tmp\pw-test\vacking-tests-tester-s24-s26-s27-formal.js` — not
+copied from Developer's own self-verification script
+(`vacking-tests-s26-s27.js`); selectors/behavior confirmed directly against
+the on-disk `script.js` before writing assertions. Network mocked via
+`page.route()` against the real Nominatim/api.weather.gov URL patterns, same
+approach as S16/S26.**
+
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC27.1-TC27.8 | Pending — not yet implemented | | | |
+| TC27.1 | Link absent before any destination is ever entered | `node vacking-tests-tester-s24-s26-s27-formal.js` | not visible/actionable | `linkVisible=false`, `hidden=true` | PASS |
+| TC27.2 | Link appears after a successful geocode, correct URL | same | exact `MapClick.php?lat=<lat>&lon=<lon>` | `href="https://forecast.weather.gov/MapClick.php?lat=47.6062&lon=-122.3321"` for the mocked Seattle coordinates | PASS |
+| TC27.3 | Opens in a new tab, `rel="noopener"` | same | `target="_blank"`, `rel` includes `noopener` | `target="_blank"`, `rel="noopener"` | PASS |
+| TC27.4 | Link updates to a new destination's coordinates | same | reflects the newer destination, no stale leftover | `hrefA` (10.0/20.0) differs from `hrefB` (30.0/40.0); `hrefB` correctly reflects the second destination | PASS |
+| TC27.5 | Link disappears after a failed fetch, even following an earlier success | same | link gone, not left pointing at the earlier destination | `visibleAfterSuccess=true` → `visibleAfterSubsequentFailure=false`, `hidden=true` | PASS |
+| TC27.5b `[extra, self-authored, not one of the original 8]` | A *downstream* NWS-forecast-endpoint failure (geocode succeeded) must NOT clear the link, per `geocodeDestination()`'s own documented reasoning | same | link stays showing the successfully-geocoded destination | link stayed visible with the correct `href` after a forced `api.weather.gov/points` 500 following a good geocode | PASS |
+| TC27.6 | In-memory only, no new persisted key | same | no new localStorage key for this feature | only new key introduced across the session was `packing-destination-v1` (already S16's, not new for S27) | PASS |
+| TC27.7 | Regression: link also appears via S16's on-load auto-fetch, not just an interactive entry | same | link appears without re-entry after reload | after reload, `href` and visibility both correct with zero interactive re-entry (Tools reopened to check, since Tools itself closes again on any fresh load — same as it does for a first-ever load) | PASS |
+| TC27.8 | No console/pageerror from this feature | same | none | 0 console errors, 0 page errors across success/failure/change-destination paths | PASS |
 
-**Overall verdict:** Not yet executed — testability review only, intentionally
-light per the story's own small/low-weight scoping. No ambiguities found
-needing escalation; one AC clause (link-clears-on-failure-even-after-a-prior-
-success) is precisely worded already, just given its own TC (TC27.5) rather
-than assumed, since it's the one place a plausible alternate reading (stale
-link persists) could otherwise slip through unnoticed. No blockers to
-starting developer sanity check.
+**Overall verdict: 8/8 test cases PASS, zero defects** (plus one extra
+self-authored case, TC27.5b, also PASS, confirming the AC's own
+geocode-level-vs-downstream-failure distinction holds in practice, not just
+in the code comment). The one precision check flagged during the
+testability review (TC27.5's literal "clears on failure, not just stale"
+reading) is confirmed correct as implemented — `geocodeDestination()` clears
+`lastGeocodedCoords` on a geocode-level miss/failure specifically, and only
+there. **BACKLOG.md's S27 row is clear to move from `In Review` to
+`Done`** on this evidence — reported to Scrum Master.
 
 ## Commands run and output
 
-(To be filled in at execution time — no build exists yet.)
+```
+cd c:\tmp\pw-test
+node vacking-tests-tester-s24-s26-s27-formal.js
+```
+
+Full raw console output (S27 portion; full script also covers S24/S26, see
+those test plans for the rest):
+
+```
+[PASS] TC27.1 - linkVisible=false linkHiddenAttr=true
+[PASS] TC27.2 - href="https://forecast.weather.gov/MapClick.php?lat=47.6062&lon=-122.3321"
+[PASS] TC27.3 - target="_blank" rel="noopener"
+[PASS] TC27.4 - hrefA="https://forecast.weather.gov/MapClick.php?lat=10.0&lon=20.0" hrefB="https://forecast.weather.gov/MapClick.php?lat=30.0&lon=40.0"
+[PASS] TC27.5 - visibleAfterSuccess=true visibleAfterSubsequentFailure=false hiddenAttr=true
+[PASS] TC27.5b - (extra, not in original 8 TCs) linkVisible=true href="https://forecast.weather.gov/MapClick.php?lat=15.0&lon=25.0" — confirms a downstream NWS-level failure leaves the link untouched, only a geocode-level failure clears it
+[PASS] TC27.6 - newKeysIntroduced=["packing-destination-v1"] (only packing-destination-v1 from S16 is expected, nothing new for S27)
+[PASS] TC27.7 - href="https://forecast.weather.gov/MapClick.php?lat=10.0&lon=20.0" visible=true
+[PASS] TC27.8 - consoleErrors=[] pageErrors=[]
+```
+
+**Regression-citation convention, designated 2026-09-02 (Tester, resolving a
+149-vs-160 regression-count discrepancy investigation — see TEAM_LOG.md):**
+`vacking-tests-tester-s24-s26-s27-formal.js` (this file's own script) is the
+canonical regression-baseline citation for S27 going forward — supersedes
+Developer's own self-verification script (`vacking-tests-s26-s27.js`,
+23/23, shared with S26) as the citation of record in future "full
+regression re-run" summaries, same convention now applied to S16/S24/S26.
+```

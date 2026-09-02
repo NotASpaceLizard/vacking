@@ -12,6 +12,10 @@
   var DELETED_STORAGE_KEY = 'packing-deleted-items-v1';
   var DESTINATION_STORAGE_KEY = 'packing-destination-v1';
   var CUSTOM_LISTS_KEY = 'packing-custom-lists-v1';
+  var DELETED_LISTS_KEY = 'packing-deleted-lists-v1';
+  var LIST_DELETE_SWEPT_KEY = 'packing-list-delete-swept-items-v1';
+  var PURGED_ITEMS_KEY = 'packing-purged-items-v1';
+  var TRIP_LENGTH_KEY = 'packing-trip-length-v1';
 
   // Raw PO-supplied item names, in the PO's original order (BACKLOG.md).
   // Item ids are derived from these names below rather than hand-typed, to
@@ -27,8 +31,19 @@
     {
       id: 'clothes',
       name: 'Clothes',
+      // S22: `category` is a new list-level field, hardcoded only on
+      // these 8 static/activity lists (parallel in spirit to
+      // `weatherTriggered`/`custom`) - weather-triggered and custom lists
+      // deliberately do NOT get a redundant field, their category is
+      // derived from their existing flags instead (see `listCategory()`).
+      category: 'essentials',
+      // S15: 'underwear'/'socks' deliberately removed from this raw
+      // literal - they're the two items flagged scalesWithTripLength:true,
+      // generated as N individual rows (not a single fixed item) right
+      // after the slugify pass below, not part of it. Every other item
+      // here stays fixed-quantity, unaffected by trip length.
       items: [
-        'underwear', 'socks', 'shirts', 'workout shirts', 'pants',
+        'shirts', 'workout shirts', 'pants',
         'regular shorts', 'workout shorts', 'hoodie', 'sunglasses',
         'normal shoes', 'workout shoes'
       ]
@@ -36,6 +51,7 @@
     {
       id: 'toiletries',
       name: 'Toiletries',
+      category: 'essentials',
       items: [
         'soap', 'face wash', 'wash cloth', 'shampoo', 'conditioner',
         'hand sanitizer', 'face sunscreen', 'body sunscreen', 'bug spray',
@@ -49,6 +65,7 @@
     {
       id: 'electronics',
       name: 'Electronics',
+      category: 'essentials',
       items: [
         'phone charger', 'steam deck', 'steam deck charger', 'head phones',
         'head phones charger', 'backup headphones', '3.5mm dongle', 'book',
@@ -67,6 +84,7 @@
     {
       id: 'hiking',
       name: 'Hiking',
+      category: 'activity',
       items: [
         '10 essentials bag', 'hiking backpack', 'water bottles', 'binoculars',
         'binocular phone adapter', 'maps', 'guide book', 'body glide',
@@ -76,6 +94,7 @@
     {
       id: 'beach',
       name: 'Beach',
+      category: 'activity',
       items: [
         'bathing suits', 'beach blanket', 'beach umbrella', 'beach chair',
         'beach towel', 'sun hoodie', 'crocs', 'hat', 'ziplock bags',
@@ -87,6 +106,7 @@
       // verbatim as this list's title exactly like every other list name.
       id: 'milly',
       name: 'Milly',
+      category: 'activity',
       items: [
         'harness', 'leash', 'long leash', 'walking stuff', 'extra poop bags',
         'bed', 'sheet', 'dry food', 'wet food', 'can lid', 'food bowl',
@@ -99,6 +119,7 @@
     {
       id: 'running',
       name: 'Running',
+      category: 'activity',
       items: [
         'running shoes', 'running socks', 'running shorts', 'running tanks',
         'sunglasses', 'hat', 'water bottles', 'running sleeves', 'body glide'
@@ -111,6 +132,7 @@
       // only, no shared state or live link between the two definitions.
       id: 'skiing',
       name: 'Skiing',
+      category: 'activity',
       items: [
         'coat', 'gloves', 'balaclava', 'beanie', 'extra thick socks',
         'bottom base layer', 'top base layer', 'coat shell', 'bottom shell',
@@ -177,6 +199,79 @@
       return { id: slugify(name), name: name, source: 'po' };
     });
   });
+
+  // ---- S15: trip-length-scaling items (CLOTHES' underwear/socks only) ---
+  // Exclusively these two hardcoded PO items on this one list -
+  // `scalesWithTripLength:true` is never settable through any add-item/
+  // promote/custom-list-creation path (S8/S9/S24), regardless of an added
+  // item's name; a temp/permanent item literally named "socks" on any list
+  // never scales. Generated as N individual checkable rows (not a quantity
+  // badge) so every existing per-item mechanism (ignore, delete, restore,
+  // purge, bulk controls) applies for free, by construction - same
+  // reasoning S8's original id-scheme separation already established for
+  // temp items, applied here to a different generation trigger.
+  var SCALING_BASE_NAMES = ['underwear', 'socks'];
+
+  function scalingItemId(baseName, n) {
+    return slugify(baseName) + '-' + n;
+  }
+
+  function buildScalingItem(baseName, n) {
+    return {
+      id: scalingItemId(baseName, n),
+      name: baseName + ' ' + n,
+      source: 'po',
+      scalesWithTripLength: true,
+      scalingBase: baseName
+    };
+  }
+
+  function loadTripLength() {
+    try {
+      var raw = window.localStorage.getItem(TRIP_LENGTH_KEY);
+      if (!raw) {
+        return 7;
+      }
+      var parsed = parseInt(raw, 10);
+      // Falls back to the default (7) for every invalid case - missing
+      // key, non-numeric, non-positive/corrupted - same generalized-
+      // across-every-branch treatment S16's own defaultVisibleListIds()
+      // already applies, rather than only handling the literal missing-
+      // key case.
+      return (isFinite(parsed) && parsed >= 1) ? parsed : 7;
+    } catch (e) {
+      return 7;
+    }
+  }
+
+  function saveTripLength(days) {
+    try {
+      window.localStorage.setItem(TRIP_LENGTH_KEY, String(days));
+    } catch (e) {
+      // Same fallback as other storage writes - works for this session
+      // only.
+    }
+  }
+
+  var tripLength = loadTripLength();
+
+  // Inserted at the front of CLOTHES' items array (underwear rows, then
+  // socks rows, then the fixed items) - mirrors the PO's original relative
+  // order (underwear before socks before shirts), just expanded to N rows
+  // each instead of one row each.
+  (function () {
+    var clothesList = LISTS.filter(function (l) { return l.id === 'clothes'; })[0];
+    if (!clothesList) {
+      return;
+    }
+    var scalingRows = [];
+    SCALING_BASE_NAMES.forEach(function (baseName) {
+      for (var n = 1; n <= tripLength; n++) {
+        scalingRows.push(buildScalingItem(baseName, n));
+      }
+    });
+    clothesList.items = scalingRows.concat(clothesList.items);
+  })();
 
   // ---- S24: reload user-created custom lists, merge into LISTS ----------
   // Must run here - AFTER the PO-item slugify pass above, BEFORE S9's
@@ -361,9 +456,53 @@
     return visibleListIds.indexOf(listId) !== -1;
   }
 
+  // S26 defect fix (2026-08-31, Tester's formal pass, TC26.12): weather list
+  // *visibility* is persisted, but `weatherListProvenance` (below) is
+  // session-only - so a list already visible from a PRIOR session's
+  // auto-show starts this session with no provenance opinion at all. The
+  // original fix (see maybeAutoShow's own comment) only re-arms 'auto' when
+  // a fetch reconfirms the condition true; it does nothing when the first
+  // fetch this session finds the condition false, which is the more common
+  // real case (a returning user checking whether a weather list is still
+  // relevant) - Tester's diagnostic (c:\tmp\pw-test\diag-tc26-12.js)
+  // isolated exactly this: the re-arm code is unreachable whenever
+  // `relevant` is false, since maybeAutoShow returns before ever reaching
+  // it. Fix: snapshot, once here (before any fetch or user interaction this
+  // session can run), which weatherTriggered lists were ALREADY visible.
+  // Deliberately a fixed, one-time-at-load snapshot, not "is it visible
+  // right now" - a list that only becomes visible via a manual check this
+  // same session (TC26.7) is never in it, so this can't retroactively
+  // second-guess a fresh manual check the way a live "is it visible" read
+  // would.
+  var initiallyVisibleWeatherLists = LISTS.filter(function (list) {
+    return list.weatherTriggered && isVisible(list.id);
+  }).map(function (list) { return list.id; });
+
   function updateEmptyState() {
     if (emptyStateEl) {
       emptyStateEl.hidden = visibleListIds.length > 0;
+    }
+  }
+
+  // S23 (developer sanity check finding 1): "is everything currently
+  // visible" computed data-first (`LISTS.filter/.every`), never a DOM/
+  // checkbox snapshot - so a list created after Tools first rendered (S24)
+  // is picked up by construction, same pattern S24's own sanity check
+  // already confirmed safe elsewhere. Also excludes deleted lists (S28
+  // cross-story point 1) - a deleted list's picker row isn't even reachable
+  // to toggle, so it can't count toward "is everything visible" either way,
+  // same exclusion principle already applied to ignored/deleted items at
+  // the row level.
+  function isEverythingVisible() {
+    return LISTS.filter(function (list) { return !isListDeleted(list.id); })
+      .every(function (list) { return isVisible(list.id); });
+  }
+
+  var listsBulkButton = null; // S23: the "Show/hide lists" sub-section's own Select/Deselect-all button
+
+  function updateListsBulkButton() {
+    if (listsBulkButton) {
+      listsBulkButton.textContent = labelFor(isEverythingVisible());
     }
   }
 
@@ -383,7 +522,37 @@
   // timing race with the checkbox's own change handler - JS is single-
   // threaded, and both paths now funnel through this exact function
   // mutating/saving the same live `visibleListIds` array.
+  // S28: single authoritative place computing a list's own section/picker-
+  // row hidden state - called from `setListVisible` (normal visibility
+  // toggling) AND from `deleteList`/`restoreList` (the list-delete/list-
+  // restore transition itself). A section is hidden if EITHER the list is
+  // deleted OR it's simply not currently visible (S5); the picker `<li>` is
+  // hidden ONLY if the list is deleted - a merely-invisible-but-not-deleted
+  // list's picker row must stay reachable, since that row is how the user
+  // toggles visibility in the first place.
+  function updateListVisibilityDom(listId) {
+    var section = sectionsByListId[listId];
+    if (section) {
+      section.hidden = isListDeleted(listId) || !isVisible(listId);
+    }
+    var row = listPickerRowsByListId[listId];
+    if (row) {
+      row.hidden = isListDeleted(listId);
+    }
+  }
+
+  // S28 (developer sanity check finding 3b): a deleted list's visibility is
+  // frozen/meaningless until restored - early no-op guard, same idempotent-
+  // guard philosophy this function already applies to a redundant call on
+  // an already-visible list. Blocks every caller uniformly (the picker
+  // checkbox - itself hidden while deleted anyway, so unreachable in
+  // practice - S16's weather auto-trigger, S24's create-list auto-show, any
+  // future S23 bulk action) from resurrecting a deleted list's DOM section
+  // through an unrelated path; only `restoreList` (S28) can undo a delete.
   function setListVisible(listId, visible) {
+    if (isListDeleted(listId)) {
+      return;
+    }
     var idx = visibleListIds.indexOf(listId);
     if (visible && idx === -1) {
       visibleListIds.push(listId);
@@ -392,10 +561,10 @@
     }
     saveVisibleListIds(visibleListIds);
 
-    var section = sectionsByListId[listId];
-    if (section) {
-      section.hidden = !visible;
-    }
+    // S28: delegates to the same shared helper `deleteList`/`restoreList`
+    // use for their own section/picker-row hidden writes, so "what hidden
+    // should be" is computed in exactly one place regardless of caller.
+    updateListVisibilityDom(listId);
 
     var checkbox = visibilityCheckboxesByListId[listId];
     if (checkbox) {
@@ -408,6 +577,46 @@
     // item's checked state changed. Per-list labels are unaffected by
     // visibility, so only the global one needs recomputing here.
     updateGlobalControlButton();
+    // S23 (developer sanity check simplification): every path that changes
+    // a list's visibility - the picker checkbox's own change handler, this
+    // story's own bulk button, and S16's weather auto-show/removal-prompt -
+    // already funnels through this one function. Recomputing the bulk
+    // button's label HERE, unconditionally, satisfies all 3 of the AC's
+    // named "event sources" for free, with no separate wiring needed at any
+    // of those three call sites.
+    updateListsBulkButton();
+  }
+
+  // S23: forces every NON-deleted list to `visible` in one action (deleted
+  // lists are frozen/unreachable via the picker anyway - `setListVisible`'s
+  // own early no-op guard would block them regardless, but skipping them
+  // here too keeps this loop's intent explicit rather than relying on that
+  // guard silently). Deliberately N calls to `setListVisible`, not a
+  // batched single save - ratified directly (main, 2026-09-02): the redundant
+  // per-list saves are cheap/synchronous/harmless, and batching would add
+  // complexity to a function whose whole value is staying a simple,
+  // unconditional, pure mechanical setter.
+  function setAllListsVisible(visible) {
+    LISTS.forEach(function (list) {
+      if (isListDeleted(list.id)) {
+        return;
+      }
+      // Resolved asymmetrically (main, 2026-08-26 - see QUESTIONS.md/
+      // test-plans/S23-bulk-tools-controls.md TC23.6/TC23.7): bulk-deselect
+      // must extend dismissal-tracking exactly like an individual uncheck's
+      // own change handler does, so a later auto-trigger doesn't silently
+      // re-add a list the user just bulk-cleared. Bulk-select does NOT get
+      // the mirrored treatment - checking a weather list via this button is
+      // consistent with what an auto-trigger would do anyway, so there's no
+      // "fighting the user" conflict to guard against; a stale 'dismissed'
+      // flag left behind on an already-checked box is behaviorally inert
+      // either way (it only ever matters when deciding whether to
+      // auto-check something currently unchecked).
+      if (list.weatherTriggered && !visible) {
+        markWeatherListDismissed(list.id);
+      }
+      setListVisible(list.id, visible);
+    });
   }
 
   // ---- Ignored-state persistence (S10) -----------------------------------
@@ -509,6 +718,130 @@
     saveDeletedState(deletedState);
   }
 
+  // ---- S28: whole-list delete/restore -------------------------------------
+  // `packing-deleted-lists-v1` (array of list ids, parallel shape to
+  // `packing-visible-lists-v1`) tracks which lists are currently deleted -
+  // an independent, list-level concern, separate from every item-level
+  // store above.
+
+  function loadDeletedListIds() {
+    try {
+      var raw = window.localStorage.getItem(DELETED_LISTS_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveDeletedListIds(ids) {
+    try {
+      window.localStorage.setItem(DELETED_LISTS_KEY, JSON.stringify(ids));
+    } catch (e) {
+      // Same fallback as other storage writes.
+    }
+  }
+
+  var deletedListIds = loadDeletedListIds();
+
+  function isListDeleted(listId) {
+    return deletedListIds.indexOf(listId) !== -1;
+  }
+
+  // `packing-list-delete-swept-items-v1` (shape `{listId: [itemId, ...]}`) -
+  // snapshotted at list-delete time: records exactly which items were NOT
+  // yet individually deleted right before the list-delete swept them in, so
+  // restoring the list can bring back only what IT deleted, not an item
+  // that was already independently deleted beforehand (S18/S19's own
+  // "restore returns to exactly prior state" guarantee, applied one level
+  // up - ratified directly by main, not the alternative blanket-restore
+  // reading).
+
+  function loadListDeleteSweptItems() {
+    try {
+      var raw = window.localStorage.getItem(LIST_DELETE_SWEPT_KEY);
+      var parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveListDeleteSweptItems(swept) {
+    try {
+      window.localStorage.setItem(LIST_DELETE_SWEPT_KEY, JSON.stringify(swept));
+    } catch (e) {
+      // Same fallback as other storage writes.
+    }
+  }
+
+  var listDeleteSweptItems = loadListDeleteSweptItems();
+
+  // Developer sanity check finding (2): a row's `hidden` attribute was
+  // being computed identically but separately in two places
+  // (`updateRowHidden` and `createItemRow`'s own initial value) even before
+  // this story - adding a third clause (list-deleted) made that drift risk
+  // concrete enough to finally collapse into one authoritative function,
+  // same extraction discipline already applied to `setListVisible` (S16)
+  // and `buildListPickerOption` (S24). Every ignore/unignore/delete/restore
+  // site, and `createItemRow`'s initial render, all call this one function
+  // now - never duplicate the boolean expression again.
+  function isRowHidden(listId, item) {
+    return isIgnored(listId, item) || isDeleted(listId, item) || isListDeleted(listId);
+  }
+
+  // ---- S29: permanently purge a deleted item -------------------------------
+  // `packing-purged-items-v1` (shape `{listId:{itemId:true}}`, parallel to
+  // `packing-deleted-items-v1`) layers on TOP of existing deleted-state -
+  // purging never touches the item's own deleted flag, its permanent-item
+  // entry (if any), or its checked/ignored state. The Deleted Items panel's
+  // render filter is the only thing that changes ("deleted AND NOT purged");
+  // everything else about the item is untouched, matching the PO's verbatim
+  // confirmation text's promise. Same item-object-taking, source-branching
+  // shape as isIgnored/isDeleted/isChecked for consistency, even though a
+  // temp item can never actually reach this in practice (confirmed directly
+  // against `refreshDeletedPanel`'s own filter during the sanity check -
+  // temp deletes are always spliced outright, never enter deleted-state at
+  // all, so nothing ever surfaces one here to purge).
+
+  function loadPurgedState() {
+    try {
+      var raw = window.localStorage.getItem(PURGED_ITEMS_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function savePurgedState(purgedState) {
+    try {
+      window.localStorage.setItem(PURGED_ITEMS_KEY, JSON.stringify(purgedState));
+    } catch (e) {
+      // Same fallback as other storage writes.
+    }
+  }
+
+  var purgedState = loadPurgedState();
+
+  function isPurged(listId, item) {
+    if (item.source === 'temp') {
+      return !!item.purged;
+    }
+    return !!(purgedState[listId] && purgedState[listId][item.id]);
+  }
+
+  function setPurged(listId, item, purged) {
+    if (item.source === 'temp') {
+      item.purged = purged;
+      return;
+    }
+    if (!purgedState[listId]) {
+      purgedState[listId] = {};
+    }
+    purgedState[listId][item.id] = purged;
+    savePurgedState(purgedState);
+  }
+
   // ---- DOM ----------------------------------------------------------------
   // Everything below is built ONCE at startup, not re-rendered from scratch
   // on every interaction. Bulk actions (S6/S7) flip existing checkboxes'
@@ -527,6 +860,19 @@
   var sectionsByListId = {}; // listId -> that list's <details> element
   var itemRowsByListId = {}; // listId -> { itemId -> <li> element }
   var visibilityCheckboxesByListId = {}; // listId -> the picker's <input type=checkbox> for it
+  // S28 (developer sanity check finding 3a): `visibilityCheckboxesByListId`
+  // only ever retained the checkbox itself, never its wrapping `<li>` row -
+  // hiding just the checkbox while leaving its label/name text visible
+  // would produce a visually broken half-hidden picker row for a deleted
+  // list. Parallel map, populated at the same build time, for the whole row.
+  var listPickerRowsByListId = {}; // listId -> the picker's whole <li> row for it
+  // S22: the "Custom lists" category group's own <ul> (or null if it
+  // hasn't been built yet - zero custom lists ever created). Retained so
+  // `getOrCreateCustomListsGroupUl()` never needs to DOM-query for it -
+  // set once, either during the initial `buildListPickerOptions()` build
+  // (if at least one custom list already exists on load) or lazily by
+  // that same function the first time a custom list is ever created.
+  var customListsGroupUl = null;
   // S26 (2026-08-26, developer sanity check - design simplification):
   // replaces S16's original `dismissedWeatherLists` - that map and a
   // separately-proposed `autoShownWeatherLists` would be mutually exclusive
@@ -552,6 +898,24 @@
   // that function stays a pure mechanical setter with no opinion on why
   // it's being called, same principle it already followed before S26.
   var weatherListProvenance = {};
+
+  // S28 (5th AC item, elevated by Tester's testability review + main): the
+  // picker checkbox's own `change` handler is today the ONLY place that
+  // writes 'dismissed'/clears `weatherListProvenance` on a real user
+  // action - list-delete/list-restore are different code paths entirely,
+  // and nothing guarantees they'd stay in sync with the checkbox's own
+  // inline logic if each just duplicated it. Extracted into these two tiny
+  // shared functions so the picker checkbox handler, `deleteList`, and
+  // `restoreList` all call the same one, never a second, independently-
+  // maintained copy that can drift.
+  function markWeatherListDismissed(listId) {
+    weatherListProvenance[listId] = 'dismissed';
+  }
+
+  function clearWeatherListProvenance(listId) {
+    delete weatherListProvenance[listId];
+  }
+
   // S26: session-only, keyed by `listId + '::' + destination` - records
   // "already asked and declined removal for this exact list at this exact
   // destination," so a routine re-evaluation within one session doesn't
@@ -576,12 +940,126 @@
   // e.g. restoring a deleted-but-still-ignored item must NOT unhide it in
   // the main list (S19's AC: it should reappear in the Ignored panel, not
   // the main list). Single shared helper so every call site stays correct
-  // by construction instead of each one re-deriving the same logic.
+  // by construction instead of each one re-deriving the same logic. S28:
+  // now delegates to `isRowHidden` (see its own definition above) rather
+  // than re-deriving the boolean itself, since there's now a third clause
+  // (list-deleted) to keep in sync everywhere.
   function updateRowHidden(list, item) {
     var row = (itemRowsByListId[list.id] || {})[item.id];
     if (row) {
-      row.hidden = isIgnored(list.id, item) || isDeleted(list.id, item);
+      row.hidden = isRowHidden(list.id, item);
     }
+  }
+
+  // ---- S15: trip-length auto-quantity (grow/shrink CLOTHES' scaling rows) -
+  // Inserts new rows for `baseName` right after the row numbered `afterN`
+  // (the previous highest, before this grow), threading the DOM insertion
+  // point forward one new row at a time so multiple new rows land in
+  // correct N-ascending order immediately after their same-base-name
+  // sibling, not scattered to the end of the whole list. Array insertion
+  // mirrors the DOM insertion at the same position.
+  function insertScalingRowsAfter(clothesList, ul, baseName, afterN, newItems) {
+    var anchorId = scalingItemId(baseName, afterN);
+    var anchorIndex = -1;
+    for (var i = 0; i < clothesList.items.length; i++) {
+      if (clothesList.items[i].id === anchorId) {
+        anchorIndex = i;
+        break;
+      }
+    }
+    var insertAt = anchorIndex === -1 ? 0 : anchorIndex + 1;
+    var rows = itemRowsByListId['clothes'] || {};
+    var anchorRow = rows[anchorId] || null;
+
+    newItems.forEach(function (item) {
+      clothesList.items.splice(insertAt, 0, item);
+      insertAt += 1;
+      if (ul) {
+        var row = createItemRow(clothesList, item);
+        if (anchorRow && anchorRow.nextSibling) {
+          ul.insertBefore(row, anchorRow.nextSibling);
+        } else if (anchorRow) {
+          ul.appendChild(row); // anchorRow was the last child
+        } else {
+          ul.insertBefore(row, ul.firstChild);
+        }
+        anchorRow = row; // next insertion (if any) goes right after THIS new row
+      }
+    });
+  }
+
+  // Applies a new trip-length value - regenerates CLOTHES' scaling rows in
+  // place, no reload. **Shrink reuses `deleteItem`'s exact temp-item-
+  // removal shape** (required per the developer sanity check, not new
+  // logic): splice from `list.items`, remove the `<li>`, delete the
+  // `itemRowsByListId` entry. Storage entries for removed ids (checked/
+  // ignored/deleted/purged) are deliberately left completely untouched -
+  // required, so a later regrow's fresh `createItemRow()` call picks the
+  // persisted state back up by the unchanged id string, not by JS object
+  // identity. **Grow builds new rows via the exact same `createItemRow()`
+  // every other row uses** - correctly derives `hidden` via the shared
+  // `isRowHidden` helper (ignored/deleted/list-deleted all covered), no
+  // parallel scaling-specific construction path that could silently skip
+  // any of that state.
+  function applyTripLength(newLength) {
+    var oldLength = tripLength;
+    if (newLength === oldLength) {
+      return;
+    }
+    var clothesList = LISTS.filter(function (l) { return l.id === 'clothes'; })[0];
+    if (clothesList) {
+      var section = sectionsByListId['clothes'];
+      var ul = section ? section.querySelector('.items') : null;
+
+      if (newLength < oldLength) {
+        SCALING_BASE_NAMES.forEach(function (baseName) {
+          for (var n = oldLength; n > newLength; n--) {
+            var id = scalingItemId(baseName, n);
+            var idx = -1;
+            for (var i = 0; i < clothesList.items.length; i++) {
+              if (clothesList.items[i].id === id) {
+                idx = i;
+                break;
+              }
+            }
+            if (idx === -1) {
+              continue;
+            }
+            clothesList.items.splice(idx, 1);
+            var rows = itemRowsByListId['clothes'];
+            var row = rows ? rows[id] : null;
+            if (row && row.parentNode) {
+              row.parentNode.removeChild(row);
+            }
+            if (rows) {
+              delete rows[id];
+            }
+          }
+        });
+      } else {
+        SCALING_BASE_NAMES.forEach(function (baseName) {
+          var newItems = [];
+          for (var n = oldLength + 1; n <= newLength; n++) {
+            newItems.push(buildScalingItem(baseName, n));
+          }
+          insertScalingRowsAfter(clothesList, ul, baseName, oldLength, newItems);
+        });
+      }
+    }
+
+    tripLength = newLength;
+    saveTripLength(tripLength);
+
+    // Same unconditional shape `deleteItem`'s own two branches already end
+    // with - this is what closes the "does shrink need to refresh either
+    // panel" question without a separate AC clause: a shrunk-away row's
+    // stale panel entry gets cleaned up here, by construction, same as
+    // every other mutating action in this app refreshes both panels
+    // unconditionally.
+    updateListControlButton('clothes');
+    updateGlobalControlButton();
+    refreshIgnoredPanel();
+    refreshDeletedPanel();
   }
 
   // ---- S6/S7 (2026-08-26 CR): single dynamic select-all/deselect-all control
@@ -598,11 +1076,12 @@
   var listControlButtons = {}; // listId -> that list's single toggle <button>
   var globalControlButton = null;
 
-  // S10/S18: ignored OR deleted items are excluded from "is this list/scope
-  // fully checked" - they don't count either way, so neither can block a
-  // control from reaching "Deselect all", and neither can itself get
-  // force-toggled by a bulk action (see setAllChecked below). Deleting is a
-  // strictly stronger removal than ignoring, so it gets the same exclusion.
+  // S10/S18/S28: ignored, deleted, OR list-deleted items are excluded from
+  // "is this list/scope fully checked" - they don't count either way, so
+  // none can block a control from reaching "Deselect all", and none can
+  // itself get force-toggled by a bulk action (see setAllChecked below).
+  // Delegates to the same `isRowHidden` every row's own hidden state uses,
+  // so this can never drift out of sync with what's actually on screen.
   function isListFullyChecked(listId) {
     var list = LISTS.filter(function (l) { return l.id === listId; })[0];
     if (!list) {
@@ -611,7 +1090,7 @@
     var anyItems = false;
     for (var i = 0; i < list.items.length; i++) {
       var item = list.items[i];
-      if (isIgnored(listId, item) || isDeleted(listId, item)) {
+      if (isRowHidden(listId, item)) {
         continue;
       }
       anyItems = true;
@@ -623,8 +1102,9 @@
   }
 
   // Empty scope (S7 with zero lists displayed, or a list whose every item is
-  // ignored/deleted) intentionally returns false, i.e. defaults to a
-  // "Select all" label - approved resolution for the vacuous-true edge case.
+  // ignored/deleted/list-deleted) intentionally returns false, i.e. defaults
+  // to a "Select all" label - approved resolution for the vacuous-true edge
+  // case.
   function isScopeFullyChecked(listIds) {
     var anyItems = false;
     for (var i = 0; i < listIds.length; i++) {
@@ -634,7 +1114,7 @@
       }
       for (var j = 0; j < list.items.length; j++) {
         var item = list.items[j];
-        if (isIgnored(listIds[i], item) || isDeleted(listIds[i], item)) {
+        if (isRowHidden(listIds[i], item)) {
           continue;
         }
         anyItems = true;
@@ -663,8 +1143,10 @@
     }
   }
 
-  // S10/S18: bulk actions skip ignored OR deleted items entirely - neither
-  // can be forced to a state by "Select all"/"Deselect all".
+  // S10/S18/S28: bulk actions skip ignored, deleted, OR list-deleted items
+  // entirely - none can be forced to a state by "Select all"/"Deselect
+  // all". Same `isRowHidden` delegation as isListFullyChecked/
+  // isScopeFullyChecked above.
   function setAllChecked(listIds, checked) {
     listIds.forEach(function (listId) {
       var list = LISTS.filter(function (l) { return l.id === listId; })[0];
@@ -676,7 +1158,7 @@
       }
       var rows = itemRowsByListId[listId] || {};
       list.items.forEach(function (item) {
-        if (isIgnored(listId, item) || isDeleted(listId, item)) {
+        if (isRowHidden(listId, item)) {
           return;
         }
         // TC8.5 fix: temp items' checked value stays on the item object
@@ -807,6 +1289,40 @@
     }
   }
 
+  // S23: "Unignore all" - clears every currently-ignored item's flag in one
+  // action, across every list, every source shown in the panel today
+  // (po/permanent via `ignoredState`, AND temp via `item.ignored` - handled
+  // for free since `setIgnored` already branches on source internally, no
+  // new branching needed here). Iterates using the EXACT SAME filter
+  // `refreshIgnoredPanel()` itself renders with (developer sanity check
+  // finding 3, required/load-bearing) - a raw `isIgnored` check would
+  // incorrectly clear the flag on a dual-state item currently showing only
+  // in the Deleted panel, unignoring something the user never saw as
+  // "ignored" from the panel they clicked this button in. Calls
+  // `updateRowHidden()` per affected item (finding 4), not just the flag -
+  // every existing per-item Unignore handler already does this to actually
+  // reveal the row. One combined UI update at the end (both panels, every
+  // affected list's label, and the global label) rather than a refresh
+  // cycle per item.
+  function unignoreAll() {
+    var affectedListIds = {};
+    LISTS.forEach(function (list) {
+      list.items.forEach(function (item) {
+        if (isIgnored(list.id, item) && !isDeleted(list.id, item)) {
+          setIgnored(list.id, item, false);
+          updateRowHidden(list, item);
+          affectedListIds[list.id] = true;
+        }
+      });
+    });
+    Object.keys(affectedListIds).forEach(function (listId) {
+      updateListControlButton(listId);
+    });
+    updateGlobalControlButton();
+    refreshIgnoredPanel();
+    refreshDeletedPanel();
+  }
+
   // S11: dedicated "Ignored items" sub-section, lives inside S17's Tools
   // panel (see buildToolsPanel below), default collapsed (unlike S2's main
   // lists, which default expanded - this is a secondary/review-later
@@ -828,6 +1344,26 @@
     var summary = document.createElement('summary');
     summary.textContent = 'Ignored items';
     details.appendChild(summary);
+
+    // S23 (developer sanity check finding 2, required/load-bearing): built
+    // once as a SIBLING of `ignoredPanelContent`, never placed inside it -
+    // that div gets `textContent = ''` and a full rebuild on every
+    // `refreshIgnoredPanel()` call, so a button placed literally inside it
+    // would work once and then vanish the first time anything else
+    // refreshes this panel. Positioned before the grouped per-list entries
+    // (mirrors S7's own global-control placement above its scope);
+    // rendered unconditionally, even when the panel's own empty-state
+    // message is showing (same "always visible/enabled" precedent as
+    // S7/S20). No `window.confirm()` - non-destructive/reversible, same
+    // class as the individual "Unignore" button it batches.
+    var unignoreAllBtn = document.createElement('button');
+    unignoreAllBtn.type = 'button';
+    unignoreAllBtn.className = 'bulk-action-btn';
+    unignoreAllBtn.textContent = 'Unignore all';
+    unignoreAllBtn.addEventListener('click', function () {
+      unignoreAll();
+    });
+    details.appendChild(unignoreAllBtn);
 
     ignoredPanelContent = document.createElement('div');
     ignoredPanelContent.className = 'ignored-content';
@@ -862,10 +1398,18 @@
     LISTS.forEach(function (list) {
       // Never includes temp items - S18 guarantees none are ever marked
       // deleted (they're removed outright instead, see deleteItem below).
+      // S29: also excludes purged items - render filter is "deleted AND
+      // NOT purged," not just "deleted."
       var deletedItems = list.items.filter(function (item) {
-        return isDeleted(list.id, item);
+        return isDeleted(list.id, item) && !isPurged(list.id, item);
       });
-      if (deletedItems.length === 0) {
+      var listDeletedFlag = isListDeleted(list.id);
+      // S28: a list deleted with zero individually-deleted items (e.g.
+      // every item was swept in fresh, or the list has none at all) still
+      // needs a reachable "Restore list" control - grouping trigger is "has
+      // >=1 deleted item OR the list itself is deleted," not item-count-
+      // driven alone.
+      if (deletedItems.length === 0 && !listDeletedFlag) {
         return;
       }
       anyDeleted = true;
@@ -876,6 +1420,19 @@
       var heading = document.createElement('h3');
       heading.textContent = list.name;
       group.appendChild(heading);
+
+      // S28: "Restore list" lives next to the list-name heading itself -
+      // one click restores everything the list-delete swept in.
+      if (listDeletedFlag) {
+        var restoreListBtn = document.createElement('button');
+        restoreListBtn.type = 'button';
+        restoreListBtn.className = 'item-action';
+        restoreListBtn.textContent = 'Restore list';
+        restoreListBtn.addEventListener('click', function () {
+          restoreList(list);
+        });
+        heading.appendChild(restoreListBtn);
+      }
 
       var ul = document.createElement('ul');
       ul.className = 'deleted-items';
@@ -893,10 +1450,15 @@
         restoreBtn.textContent = 'Restore';
         restoreBtn.addEventListener('click', function () {
           setDeleted(list.id, item, false);
+          // S28: this item is no longer implicitly tied to any list-
+          // delete's own sweep, having just been independently restored -
+          // remove it from the swept-set if present, so a later list-
+          // restore doesn't re-touch it.
+          removeFromListDeleteSweptSet(list.id, item.id);
           // Derived, not hardcoded: if this item is still ignored
           // underneath, it must reappear in the Ignored panel, not the main
-          // list - updateRowHidden computes isIgnored || isDeleted fresh
-          // rather than assuming "restore" always means "reveal."
+          // list - updateRowHidden computes isRowHidden fresh rather than
+          // assuming "restore" always means "reveal."
           updateRowHidden(list, item);
           updateListControlButton(list.id);
           updateGlobalControlButton();
@@ -904,6 +1466,23 @@
           refreshDeletedPanel();
         });
         li.appendChild(restoreBtn);
+
+        // S29: "Delete permanently" - confirm-gated with the PO's exact
+        // verbatim text, no paraphrase. Sets the purge flag only; the
+        // underlying deleted-state entry, and (for a permanent item) its
+        // packing-permanent-items-v1 entry, both stay untouched.
+        var purgeBtn = document.createElement('button');
+        purgeBtn.type = 'button';
+        purgeBtn.className = 'item-action';
+        purgeBtn.textContent = 'Delete permanently';
+        purgeBtn.addEventListener('click', function () {
+          if (!window.confirm('This will permanently delete the item. This can only be undone using one of the reset options below.')) {
+            return;
+          }
+          setPurged(list.id, item, true);
+          refreshDeletedPanel();
+        });
+        li.appendChild(purgeBtn);
 
         ul.appendChild(li);
       });
@@ -927,6 +1506,48 @@
     }
   }
 
+  // S23: "Restore all" - clears every currently-deleted item's flag in one
+  // action, across every list - po/permanent sources only (temp items are
+  // never tracked in `packing-deleted-items-v1` at all per S18, so none can
+  // ever appear here; no source-branching nuance needed, simpler than
+  // "Unignore all"). Strictly broader than S20's "Restore original items"
+  // (which only restores currently-`source:'po'` items) - this restores
+  // every deleted item regardless of current source. Iterates using the
+  // EXACT SAME filter `refreshDeletedPanel()` itself renders with -
+  // "deleted AND NOT purged" (S29's own cross-story narrowing: a purged
+  // item isn't visible in the panel anymore, so a bulk action scoped to
+  // "every currently-deleted item shown in that panel" shouldn't silently
+  // resurrect something deliberately hidden from view - same reasoning
+  // already used for this action's own temp-item exclusion). Deliberately
+  // NOT extended to restore whole deleted lists (S28's own cross-story
+  // point 3) - stays scoped to individual item-level entries exactly as
+  // before; an item this restores that stays display-suppressed by its
+  // still-deleted list is expected, not a bug, exactly like an ignored
+  // item inside a hidden list today. Also clears each restored item's own
+  // swept-set entry if present (same as the individual per-item Restore
+  // button already does) - it's no longer implicitly tied to any future
+  // list-restore's own sweep-back logic, having been independently
+  // restored here.
+  function restoreAll() {
+    var affectedListIds = {};
+    LISTS.forEach(function (list) {
+      list.items.forEach(function (item) {
+        if (isDeleted(list.id, item) && !isPurged(list.id, item)) {
+          setDeleted(list.id, item, false);
+          removeFromListDeleteSweptSet(list.id, item.id);
+          updateRowHidden(list, item);
+          affectedListIds[list.id] = true;
+        }
+      });
+    });
+    Object.keys(affectedListIds).forEach(function (listId) {
+      updateListControlButton(listId);
+    });
+    updateGlobalControlButton();
+    refreshIgnoredPanel();
+    refreshDeletedPanel();
+  }
+
   // S19: dedicated "Deleted items" sub-section, lives inside S17's Tools
   // panel (see buildToolsPanel below), positioned after "Ignored items."
   // Keeps its own <details>/<summary> for the same reason "Ignored items"
@@ -942,6 +1563,21 @@
     var summary = document.createElement('summary');
     summary.textContent = 'Deleted items';
     details.appendChild(summary);
+
+    // S23: same "built once as a sibling, never inside the content div"
+    // treatment as "Unignore all" above, for the identical reason -
+    // `deletedPanelContent` gets wiped and rebuilt on every
+    // `refreshDeletedPanel()` call. Positioned before the grouped per-list
+    // entries; rendered unconditionally even when empty; no
+    // `window.confirm()`.
+    var restoreAllBtn = document.createElement('button');
+    restoreAllBtn.type = 'button';
+    restoreAllBtn.className = 'bulk-action-btn';
+    restoreAllBtn.textContent = 'Restore all';
+    restoreAllBtn.addEventListener('click', function () {
+      restoreAll();
+    });
+    details.appendChild(restoreAllBtn);
 
     deletedPanelContent = document.createElement('div');
     deletedPanelContent.className = 'deleted-content';
@@ -991,16 +1627,152 @@
     refreshDeletedPanel();
   }
 
+  // S28: shared list-delete logic. Every PO/permanent item gets deleted via
+  // S18's own setDeleted(listId, item, true) verbatim, called once per item
+  // - not new item-level logic, list-delete is just "run S18's own per-item
+  // delete against every item in this list." Every temp item is removed
+  // outright via the existing deleteItem() temp branch (S18's own "never
+  // written to any storage key" guarantee, applied list-wide). Snapshots
+  // exactly which PO/permanent items were NOT already deleted right before
+  // this sweep into `packing-list-delete-swept-items-v1`, so restoreList()
+  // below can bring back only what THIS delete swept in - an item
+  // independently deleted before the list-delete ran stays deleted (main's
+  // ratified narrow-restore reading, not the blanket alternative).
+  function deleteList(list) {
+    var sweptIds = [];
+    // Iterate a copy - the temp branch below (via deleteItem) mutates
+    // list.items in place.
+    list.items.slice().forEach(function (item) {
+      if (item.source === 'temp') {
+        deleteItem(list, item);
+        return;
+      }
+      if (!isDeleted(list.id, item)) {
+        sweptIds.push(item.id);
+      }
+      setDeleted(list.id, item, true);
+      updateRowHidden(list, item);
+    });
+
+    if (sweptIds.length > 0) {
+      listDeleteSweptItems[list.id] = sweptIds;
+      saveListDeleteSweptItems(listDeleteSweptItems);
+    }
+
+    if (deletedListIds.indexOf(list.id) === -1) {
+      deletedListIds.push(list.id);
+      saveDeletedListIds(deletedListIds);
+    }
+
+    updateListVisibilityDom(list.id);
+
+    // Same "stop fighting the user" signal an individual uncheck already
+    // sends (S26) - deleting a weather-triggered list is at least as
+    // strong. Calls the same shared function the picker checkbox's own
+    // change handler calls, not a second copy of the same assignment.
+    if (list.weatherTriggered) {
+      markWeatherListDismissed(list.id);
+    }
+
+    updateListControlButton(list.id);
+    updateGlobalControlButton();
+    refreshIgnoredPanel();
+    refreshDeletedPanel();
+  }
+
+  // S28: removes one item id from a list's swept-set, if present - used
+  // when that item is independently restored (S19's existing per-item
+  // Restore button) while its list is still deleted, so it's no longer
+  // implicitly tied to a future list-restore's own sweep-back logic.
+  function removeFromListDeleteSweptSet(listId, itemId) {
+    var ids = listDeleteSweptItems[listId];
+    if (!ids) {
+      return;
+    }
+    var idx = ids.indexOf(itemId);
+    if (idx === -1) {
+      return;
+    }
+    ids.splice(idx, 1);
+    if (ids.length === 0) {
+      delete listDeleteSweptItems[listId];
+    }
+    saveListDeleteSweptItems(listDeleteSweptItems);
+  }
+
+  // S28: restores exactly what THIS list-delete swept in, via the snapshot
+  // above - never an item that was already independently deleted before the
+  // list-delete ran (main's ratified narrow-restore reading, not the
+  // blanket "undelete everything in this list" alternative).
+  //
+  // S15 fix (2026-09-02, found via S15's own self-verification, not
+  // anticipated by either story's original AC): the swept-set only ever
+  // records items that existed AT THE MOMENT this list was deleted - S15's
+  // trip-length grow is the first mechanism able to add brand-new items to
+  // a list WHILE it's still list-deleted (S8's own add-item form is
+  // physically unreachable while a list's section is hidden, so this case
+  // never existed before S15). Those new items' own `isDeleted` flag is
+  // correctly false (never swept), but their row's `hidden` attribute was
+  // set true at creation time via `isListDeleted` - and the original
+  // version of this function only ever called `updateRowHidden` for
+  // *swept* items, never recomputing it for anything added afterward, so a
+  // grown row stayed incorrectly hidden forever after a restore. Fixed:
+  // recompute `hidden` for EVERY current item in the list, not just the
+  // swept ones - safe regardless, since `isRowHidden` already correctly
+  // keeps a still-individually-deleted (non-swept) item hidden on its own
+  // merits; only the swept-vs-not distinction below (which items' own
+  // `isDeleted` flag actually flips to false) still needs scoping.
+  function restoreList(list) {
+    var idx = deletedListIds.indexOf(list.id);
+    if (idx !== -1) {
+      deletedListIds.splice(idx, 1);
+      saveDeletedListIds(deletedListIds);
+    }
+
+    var sweptIds = listDeleteSweptItems[list.id] || [];
+    sweptIds.forEach(function (itemId) {
+      var item = list.items.filter(function (i) { return i.id === itemId; })[0];
+      if (item) {
+        setDeleted(list.id, item, false);
+      }
+    });
+    delete listDeleteSweptItems[list.id];
+    saveListDeleteSweptItems(listDeleteSweptItems);
+
+    list.items.forEach(function (item) {
+      updateRowHidden(list, item);
+    });
+
+    updateListVisibilityDom(list.id);
+
+    // 5th AC item (escalated by Tester's testability review + main,
+    // 2026-09-02): must call the exact same shared provenance-clearing
+    // logic the picker checkbox's manual re-check already calls, not risk
+    // a second, independently-maintained copy that can drift out of sync.
+    if (list.weatherTriggered) {
+      clearWeatherListProvenance(list.id);
+    }
+
+    updateListControlButton(list.id);
+    updateGlobalControlButton();
+    refreshIgnoredPanel();
+    refreshDeletedPanel();
+  }
+
   // ---- Item row + list section building -----------------------------------
 
   function createItemRow(list, item) {
     var li = document.createElement('li');
     li.dataset.itemId = item.id;
-    // S10/S18: starts hidden if ignored OR deleted (e.g. a reloaded
-    // po/permanent item that was already deleted last session). Computed
-    // directly here rather than via updateRowHidden(), since this row isn't
-    // registered in itemRowsByListId yet at this point in construction.
-    li.hidden = isIgnored(list.id, item) || isDeleted(list.id, item);
+    // S10/S18/S28: starts hidden if ignored, deleted, OR its list is
+    // deleted (e.g. a reloaded po/permanent item that was already deleted,
+    // or whose whole list was deleted, last session). Uses the same
+    // `isRowHidden` helper updateRowHidden() delegates to, computed
+    // directly here rather than via updateRowHidden() itself, since this
+    // row isn't registered in itemRowsByListId yet at this point in
+    // construction - but the boolean expression itself is never
+    // duplicated, only this early call site.
+    li.hidden = isRowHidden(list.id, item);
 
     var label = document.createElement('label');
 
@@ -1073,7 +1845,11 @@
     ignoreBtn.textContent = 'Ignore';
     ignoreBtn.addEventListener('click', function () {
       setIgnored(list.id, item, true);
-      li.hidden = true;
+      // S28: was a hardcoded `li.hidden = true` - now delegates to the
+      // shared helper too (same result today, but stays correct by
+      // construction rather than by coincidence if a future clause changes
+      // this computation again).
+      updateRowHidden(list, item);
       updateListControlButton(list.id);
       updateGlobalControlButton();
       refreshIgnoredPanel();
@@ -1143,7 +1919,10 @@
     details.className = 'packing-list';
     details.dataset.listId = list.id;
     details.open = true; // S2: default state on first load is expanded
-    details.hidden = !isVisible(list.id); // S5: display filter only
+    // S28: OR isListDeleted so a list already deleted last session renders
+    // hidden immediately on reload, not just after some later mutation -
+    // same OR-condition updateListVisibilityDom uses for every later call.
+    details.hidden = isListDeleted(list.id) || !isVisible(list.id);
 
     var summary = document.createElement('summary');
     summary.textContent = list.name;
@@ -1202,27 +1981,81 @@
   // afterward (appending directly to the already-built `<ul>`, same
   // "append new content into an already-built container" pattern S8's
   // temp-item-add already established one level down).
+  // S25: rename a custom list. `id` is frozen for the list's entire
+  // lifetime (assigned once at creation, per S24's slugify(name)-at-
+  // creation scheme) and NEVER regenerated here - only `.name` ever
+  // changes, both on the in-memory `LISTS` entry and its matching
+  // `packing-custom-lists-v1` record. Deliberately not
+  // `id = slugify(newName)` on every rename - see this story's own AC for
+  // the full migration-surface reasoning (would require touching every
+  // id-keyed storage key/map this codebase has accumulated, on every
+  // single rename, for a routine/repeatable action - zero migration
+  // surface and zero orphaning risk by construction if `id` simply never
+  // changes). Mutates in place, never rebuilds - this app's standing
+  // precedent since S2: the main section's own heading text updates, and
+  // (required, easy to miss) both `refreshIgnoredPanel()`/
+  // `refreshDeletedPanel()` fire even though neither's underlying ignored/
+  // deleted data changed, purely so any of this list's entries currently
+  // shown in either panel (grouped by list name) don't display a stale
+  // name until some unrelated future refresh happens to fix it. The
+  // picker row's own name `<span>` is updated at the call site instead
+  // (it already has that reference in scope there), not here.
+  function renameCustomList(list, newName) {
+    list.name = newName;
+    var entry = customLists.filter(function (e) { return e.id === list.id; })[0];
+    if (entry) {
+      entry.name = newName;
+      saveCustomLists(customLists);
+    }
+
+    var section = sectionsByListId[list.id];
+    if (section) {
+      var summary = section.querySelector('summary');
+      if (summary) {
+        summary.textContent = newName;
+      }
+    }
+
+    refreshIgnoredPanel();
+    refreshDeletedPanel();
+  }
+
   function buildListPickerOption(list) {
     var li = document.createElement('li');
+    // S28 (developer sanity check finding 3a): retained so list-delete/
+    // list-restore can hide/show the WHOLE row, not just the checkbox
+    // inside it (see listPickerRowsByListId's own declaration above). S25:
+    // this same hide-the-whole-row mechanism is why a deleted custom
+    // list's "Rename" control is unreachable until restored, for free -
+    // no extra code needed there.
+    listPickerRowsByListId[list.id] = li;
+    // Reflects a list already deleted from a prior session immediately on
+    // reload, same reasoning as buildListSection's own initial hidden line.
+    li.hidden = isListDeleted(list.id);
+
     var label = document.createElement('label');
 
     var checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = isVisible(list.id);
     checkbox.addEventListener('change', function () {
-      // S16/S26: a real user interaction with a weatherTriggered list's
+      // S16/S26/S28: a real user interaction with a weatherTriggered list's
       // own checkbox - track dismissal/re-acceptance so a future
       // auto-trigger (and S26's removal-prompt) respects it (see
       // weatherListProvenance above). Clearing fires on either direction,
       // check or uncheck, not just re-check - a list the user manually
       // touches at all is fully user-owned from that point, not left in
       // an ambiguous state that could still trigger a future removal
-      // prompt or a suppressed auto-trigger.
+      // prompt or a suppressed auto-trigger. Calls the same two shared
+      // functions `deleteList`/`restoreList` below also call (S28's 5th AC
+      // item) - this used to inline the same two lines directly, which
+      // would have left three independently-maintained copies of the same
+      // logic instead of one.
       if (list.weatherTriggered) {
         if (checkbox.checked) {
-          delete weatherListProvenance[list.id];
+          clearWeatherListProvenance(list.id);
         } else {
-          weatherListProvenance[list.id] = 'dismissed';
+          markWeatherListDismissed(list.id);
         }
       }
       setListVisible(list.id, checkbox.checked);
@@ -1239,29 +2072,246 @@
     label.appendChild(checkbox);
     label.appendChild(span);
     li.appendChild(label);
+
+    // S28: list-level "Delete" button, visually matching S18's existing
+    // per-item Delete button (same `.item-action` class) - keeps list-
+    // lifecycle actions (create via S24, delete via this story) colocated
+    // with list-visibility management, rather than scattering them between
+    // the main-list-section area and Tools. Built (but not yet appended)
+    // here so S25's "Rename" control, if this list has one, can be
+    // inserted before it in DOM order (checkbox, name, Rename, Delete).
+    var deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'item-action';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.addEventListener('click', function () {
+      deleteList(list);
+    });
+
+    // S25: "Rename" only ever appears on a custom-list row - PO/activity/
+    // weather-triggered names are fixed content, not user-editable.
+    // Inline-input-plus-button edit mode (this app's existing S8/S24
+    // vocabulary, not a modal/window.prompt()) - mutates the SAME <li>/
+    // <label> nodes in place throughout, never rebuilds the row.
+    if (list.custom) {
+      var renameBtn = document.createElement('button');
+      renameBtn.type = 'button';
+      renameBtn.className = 'item-action';
+      renameBtn.textContent = 'Rename';
+
+      var renameInput = document.createElement('input');
+      renameInput.type = 'text';
+      renameInput.className = 'rename-list-input';
+      renameInput.hidden = true;
+
+      var saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'item-action';
+      saveBtn.textContent = 'Save';
+      saveBtn.hidden = true;
+
+      var cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'item-action';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.hidden = true;
+
+      function enterRenameEditMode() {
+        renameInput.value = list.name;
+        label.hidden = true;
+        renameInput.hidden = false;
+        renameBtn.hidden = true;
+        deleteBtn.hidden = true;
+        saveBtn.hidden = false;
+        cancelBtn.hidden = false;
+        renameInput.focus();
+        renameInput.select();
+      }
+
+      function exitRenameEditMode() {
+        label.hidden = false;
+        renameInput.hidden = true;
+        renameBtn.hidden = false;
+        deleteBtn.hidden = false;
+        saveBtn.hidden = true;
+        cancelBtn.hidden = true;
+      }
+
+      function commitRename() {
+        var newName = renameInput.value.trim();
+        // Empty/whitespace commit is a silent no-op - same S8/S24
+        // precedent - and specifically stays in edit mode with the
+        // invalid content untouched (does NOT revert), so the user can
+        // see and fix what they typed.
+        if (!newName) {
+          return;
+        }
+        var newId = slugify(newName);
+        // Collision check excludes this list's OWN current id from the
+        // comparison set (required, easy to get wrong) - otherwise a
+        // trivial case/whitespace-only self-rename would incorrectly and
+        // permanently self-collide. Resolved to the SAME edit-mode
+        // treatment as the empty/whitespace no-op above (stays in edit
+        // mode, colliding text shown) - a collision is a failed commit
+        // attempt, same category as an empty/whitespace one, not the
+        // same category as an explicit abandon-the-edit gesture.
+        var collides = LISTS.some(function (l) {
+          return l.id !== list.id && l.id === newId;
+        });
+        if (collides) {
+          return;
+        }
+        renameCustomList(list, newName);
+        span.textContent = list.name;
+        exitRenameEditMode();
+      }
+
+      function revertRename() {
+        // The span was never touched during edit mode - nothing to
+        // restore beyond exiting edit mode itself.
+        exitRenameEditMode();
+      }
+
+      renameBtn.addEventListener('click', enterRenameEditMode);
+      saveBtn.addEventListener('click', commitRename);
+      cancelBtn.addEventListener('click', revertRename);
+      // Prevents Save/Cancel's own mousedown from shifting focus off the
+      // input at all - without this, the input's blur handler below would
+      // fire (and revert) BEFORE Save/Cancel's own click handler ever
+      // runs (blur always precedes click when focus moves to a newly-
+      // clicked element), racing the wrong outcome. preventDefault() here
+      // only blocks the default focus-shift, not the click event itself.
+      [saveBtn, cancelBtn].forEach(function (btn) {
+        btn.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+        });
+      });
+      renameInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          commitRename();
+        } else if (e.key === 'Escape') {
+          revertRename();
+        }
+      });
+      // Plain blur (no Enter/Escape/Save/Cancel) also reverts - the
+      // deliberate OPPOSITE of S16's blur-commits destination-input
+      // precedent: no other state to protect here, so an accidental
+      // click-away shouldn't silently commit an edit the user may not
+      // have intended to finish. The `!renameInput.hidden` guard makes
+      // this a no-op if edit mode has already been exited via another
+      // path (Enter/Save/Escape/Cancel already ran first).
+      renameInput.addEventListener('blur', function () {
+        if (!renameInput.hidden) {
+          revertRename();
+        }
+      });
+
+      li.appendChild(renameBtn);
+      li.appendChild(renameInput);
+      li.appendChild(saveBtn);
+      li.appendChild(cancelBtn);
+    }
+
+    li.appendChild(deleteBtn);
+
     return li;
   }
 
-  function buildListPickerOptions() {
+  // S22: which of the 4 fixed display-order categories a list belongs to.
+  // `'essentials'`/`'activity'` come from the new hardcoded `category`
+  // field (set only on the 8 static/activity lists above); weather-
+  // triggered and custom lists deliberately do NOT get a redundant field -
+  // their category is derived from the existing `weatherTriggered`/
+  // `custom` flags instead, reusing signals that already exist.
+  function listCategory(list) {
+    if (list.custom) {
+      return 'custom';
+    }
+    if (list.weatherTriggered) {
+      return 'weather';
+    }
+    return list.category;
+  }
+
+  var PICKER_CATEGORIES = [
+    { key: 'essentials', heading: 'Trip essentials' },
+    { key: 'activity', heading: 'Activities' },
+    { key: 'weather', heading: 'Weather' }
+  ];
+
+  // S22: the "Custom lists" group is the ONE category that can
+  // legitimately be entirely absent (zero custom lists ever created) -
+  // every other category is permanently non-empty by construction
+  // (hardcoded content, never removable from `LISTS`). Built lazily, and
+  // reused verbatim by `buildCreateListForm`'s own create-list handler -
+  // one authoritative "does this group exist yet, if not build it" path,
+  // not two independently-maintained copies. Required, easy to get wrong:
+  // once built, this group stays in the DOM even if every one of its
+  // members later becomes individually list-deleted (S28) - "empty" here
+  // means "zero ever created," not "zero currently visible."
+  function getOrCreateCustomListsGroupUl(container) {
+    if (customListsGroupUl) {
+      return customListsGroupUl;
+    }
+    var heading = document.createElement('h3');
+    heading.textContent = 'Custom lists';
+    container.appendChild(heading);
+
     var ul = document.createElement('ul');
     ul.className = 'list-picker-options';
+    container.appendChild(ul);
 
-    LISTS.forEach(function (list) {
-      ul.appendChild(buildListPickerOption(list));
+    customListsGroupUl = ul;
+    return ul;
+  }
+
+  // S22: returns a container of `<h3>`+`<ul>` category-group pairs instead
+  // of one flat `<ul>` - zero change to `buildListPickerOption()` itself,
+  // every row still built via that exact same per-row function, just
+  // partitioned into groups here. Order within a group is unchanged from
+  // each list's existing relative order (`.filter()` preserves array
+  // order, and `LISTS` already sits in contiguous essentials/activity/
+  // weather blocks, so grouping doesn't require a re-sort to reproduce
+  // visually, just partitioning).
+  function buildListPickerOptions() {
+    var container = document.createElement('div');
+    container.className = 'list-picker-groups';
+
+    PICKER_CATEGORIES.forEach(function (cat) {
+      var heading = document.createElement('h3');
+      heading.textContent = cat.heading;
+      container.appendChild(heading);
+
+      var ul = document.createElement('ul');
+      ul.className = 'list-picker-options';
+      LISTS.filter(function (list) { return listCategory(list) === cat.key; })
+        .forEach(function (list) { ul.appendChild(buildListPickerOption(list)); });
+      container.appendChild(ul);
     });
 
-    return ul;
+    // "Custom lists" - absent entirely (no heading, no empty <ul>) unless
+    // at least one custom list already exists on load.
+    var existingCustomLists = LISTS.filter(function (list) { return list.custom; });
+    if (existingCustomLists.length > 0) {
+      var customUl = getOrCreateCustomListsGroupUl(container);
+      existingCustomLists.forEach(function (list) { customUl.appendChild(buildListPickerOption(list)); });
+    }
+
+    return container;
   }
 
   // S24: inline "Create list" form, living directly below the checkbox
   // picker inside the same "Show/hide lists" Tools sub-section (decided
   // directly - tightly coupled to list-visibility management, not a new
   // 6th sub-section). Mirrors buildAddItemForm(list, ul)'s exact pattern
-  // one level up: a real <form> (Enter or the button both submit), closes
-  // over the picker's own <ul> directly (no re-query, no new module-level
-  // DOM variable) so the new checkbox can be appended into the exact same
-  // list the init-time loop built.
-  function buildCreateListForm(ul) {
+  // one level up: a real <form> (Enter or the button both submit). S22:
+  // parameter is now the grouped container `buildListPickerOptions()`
+  // returns, not a single flat `<ul>` - the new list's row appends into
+  // the "Custom lists" group's own `<ul>` (built lazily via the same
+  // helper the initial build uses) rather than directly into a `ul`
+  // reference that no longer represents "the whole picker."
+  function buildCreateListForm(pickerGroupsContainer) {
     var form = document.createElement('form');
     form.className = 'create-list-form';
 
@@ -1305,12 +2355,17 @@
       customLists.push({ id: id, name: name });
       saveCustomLists(customLists);
 
-      ul.appendChild(buildListPickerOption(newList));
+      // S22: appends into the "Custom lists" group's own <ul> - built
+      // lazily via the same helper the initial build uses if this is the
+      // first custom list ever created, or found and reused if it
+      // already exists (second+ creation).
+      var customUl = getOrCreateCustomListsGroupUl(pickerGroupsContainer);
+      customUl.appendChild(buildListPickerOption(newList));
 
-      var container = document.getElementById('lists');
+      var listsContainer = document.getElementById('lists');
       var section = buildListSection(newList);
       sectionsByListId[newList.id] = section;
-      container.appendChild(section);
+      listsContainer.appendChild(section);
 
       setListVisible(newList.id, true); // auto-show the new list immediately, per the AC
 
@@ -1525,9 +2580,26 @@
     return WEATHER_LIST_NAMES[listId];
   }
 
+  // S26 defect fix (2026-08-31, Tester's formal pass, TC26.12): a list is
+  // eligible for the removal prompt if it's explicitly 'auto', OR if this
+  // session has no opinion yet (provenance absent) AND it was already
+  // visible at load time (`initiallyVisibleWeatherLists`, set above) - the
+  // presumption that covers a previously-auto-shown list surviving a fresh
+  // reload even when the very first fetch this session finds it not
+  // relevant. Never presumes 'auto' for a list that only became visible
+  // via THIS session's own manual check (it's never in the load-time
+  // snapshot), preserving TC26.7's guarantee unchanged.
+  function isAutoOrPresumedAuto(listId) {
+    if (weatherListProvenance[listId] === 'auto') {
+      return true;
+    }
+    return weatherListProvenance[listId] === undefined &&
+      initiallyVisibleWeatherLists.indexOf(listId) !== -1;
+  }
+
   // Removal-prompt side of S26: only ever considers a list this app itself
-  // auto-showed (`weatherListProvenance[listId] === 'auto'`) - a list the
-  // user checked themselves for their own reasons is never second-guessed,
+  // auto-showed (or presumes so per the fix above) - a list the user
+  // checked themselves for their own reasons is never second-guessed,
   // regardless of what the current forecast says. Uses each list's raw
   // relevance (not the auto-show-eligible version - e.g. Cold/Snow
   // suppression only ever affects whether Cold gets auto-*shown*, never
@@ -1535,7 +2607,7 @@
   // removal purposes; a real cold day existing is still real, even where
   // Snow's list already covers it too).
   function maybeAskToRemove(listId, relevant, destination) {
-    if (relevant || weatherListProvenance[listId] !== 'auto' || !isVisible(listId)) {
+    if (relevant || !isAutoOrPresumedAuto(listId) || !isVisible(listId)) {
       return;
     }
     var key = listId + '::' + destination;
@@ -1636,6 +2708,45 @@
     }
   }
 
+  // New "Trip length" sub-section (S15) - flat `<h2>`-only pattern, same as
+  // "Show/hide lists"/"Reset options," since there's no per-item list to
+  // hide here, just a number input. Commits on `change` (blur/Enter,
+  // reusing S16's exact established pattern including its own Enter-key-
+  // calls-blur hotfix below, not a separate commit path). Floor of 1,
+  // silently clamped: any non-positive/non-numeric committed value snaps
+  // back to the LAST VALID value (not forced to 1) with no error UI, same
+  // minimal-messaging precedent as every prior validation case in this
+  // app. No hard ceiling.
+  function buildTripLengthControls() {
+    var div = document.createElement('div');
+    div.className = 'trip-length-controls';
+
+    var input = document.createElement('input');
+    input.type = 'number';
+    input.min = '1';
+    input.value = String(tripLength);
+    input.addEventListener('change', function () {
+      var parsed = parseInt(input.value, 10);
+      if (!isFinite(parsed) || parsed < 1) {
+        input.value = String(tripLength); // snap back to the last valid value, silently
+        return;
+      }
+      input.value = String(parsed);
+      applyTripLength(parsed);
+    });
+    // Same Enter-calls-blur hotfix S16's destination input already
+    // established - reuses the `change` handler verbatim rather than
+    // duplicating the commit logic in a second path.
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        input.blur();
+      }
+    });
+    div.appendChild(input);
+
+    return div;
+  }
+
   // New "Location & weather" sub-section (S16) - builds out the slot S17
   // reserved for this story. Flat `<h2>`-only pattern, same as "Show/hide
   // lists"/"Reset options," since there's no per-item list to hide here,
@@ -1707,6 +2818,11 @@
       list.items.forEach(function (item) {
         if (item.source === 'po' && isDeleted(list.id, item)) {
           setDeleted(list.id, item, false);
+          // S29: also clears any purge flag for a currently-po-sourced
+          // item - makes the purge confirmation's plural "one of the reset
+          // options below" honestly true via this lighter option too, not
+          // only Factory Reset. Harmless no-op if it was never purged.
+          setPurged(list.id, item, false);
           updateRowHidden(list, item);
         }
       });
@@ -1757,6 +2873,10 @@
       window.localStorage.removeItem(VISIBLE_STORAGE_KEY);
       window.localStorage.removeItem(DESTINATION_STORAGE_KEY); // S16 amendment
       window.localStorage.removeItem(CUSTOM_LISTS_KEY); // S24 amendment - custom lists vanish from LISTS for free on the resulting reload
+      window.localStorage.removeItem(DELETED_LISTS_KEY); // S28 amendment
+      window.localStorage.removeItem(LIST_DELETE_SWEPT_KEY); // S28 amendment
+      window.localStorage.removeItem(PURGED_ITEMS_KEY); // S29 amendment
+      window.localStorage.removeItem(TRIP_LENGTH_KEY); // S15 amendment
     } catch (e) {
       // localStorage unavailable - nothing was persisted in the first
       // place, but still reload below so this session's in-memory temp/
@@ -1851,15 +2971,55 @@
     var listsHeading = document.createElement('h2');
     listsHeading.textContent = 'Show/hide lists';
     listsSection.appendChild(listsHeading);
-    var listPickerUl = buildListPickerOptions();
-    listsSection.appendChild(listPickerUl);
+
+    // S23: single dynamic "Select all"/"Deselect all" bulk control, exact
+    // same pattern as S6/S7's dynamic label - positioned BEFORE the
+    // checkbox list (mirrors S7's own global-control placement above its
+    // scope). Does NOT special-case weatherTriggered lists for its own
+    // effect (an explicit bulk click is unambiguous manual intent, applies
+    // to all lists uniformly) - only excludes already-deleted lists (S28
+    // cross-story point 1), which aren't reachable via this picker at all.
+    var listsBulkBtn = document.createElement('button');
+    listsBulkBtn.type = 'button';
+    listsBulkBtn.className = 'bulk-action-btn';
+    listsBulkBtn.textContent = labelFor(isEverythingVisible());
+    listsBulkBtn.addEventListener('click', function () {
+      setAllListsVisible(!isEverythingVisible());
+    });
+    listsBulkButton = listsBulkBtn;
+    listsSection.appendChild(listsBulkBtn);
+
+    // S22: now a container of category-group <h3>+<ul> pairs, not one
+    // flat <ul> - see buildListPickerOptions()'s own comment.
+    var listPickerGroups = buildListPickerOptions();
+    listsSection.appendChild(listPickerGroups);
     // S24: "Create list" form lives directly below the checkbox picker, in
-    // this same sub-section (not a new 6th one) - closes over the picker's
-    // own <ul> so a newly-created list's checkbox appends into it directly.
-    listsSection.appendChild(buildCreateListForm(listPickerUl));
+    // this same sub-section (not a new 6th one) - sibling AFTER the full
+    // grouped structure (i.e. after the last category, Custom lists), not
+    // nested inside any single group's <ul>. Closes over the grouped
+    // container so a newly-created list's row appends into the correct
+    // "Custom lists" group.
+    listsSection.appendChild(buildCreateListForm(listPickerGroups));
     content.appendChild(listsSection);
 
-    // Sub-section 2 (S16): "Location & weather" - builds out the slot S17
+    // Sub-section 2 (S15): "Trip length" - inserted here, immediately after
+    // "Show/hide lists" and before "Location & weather," pushing every
+    // later sub-section back by one. S17's original reservation for this
+    // slot was silently dropped by the PO's later 5-sub-section order-lock
+    // (an omission at the time, not a deliberate exclusion - see this
+    // story's own AC) - decided directly to restore it at position 2, same
+    // insertion mechanics S16's own position-2 insertion already used.
+    // Flat <h2>-only pattern, same as "Show/hide lists"/"Reset options" -
+    // just a number input, no per-item list to hide.
+    var tripLengthSection = document.createElement('div');
+    tripLengthSection.className = 'tools-subsection';
+    var tripLengthHeading = document.createElement('h2');
+    tripLengthHeading.textContent = 'Trip length';
+    tripLengthSection.appendChild(tripLengthHeading);
+    tripLengthSection.appendChild(buildTripLengthControls());
+    content.appendChild(tripLengthSection);
+
+    // Sub-section 3 (S16): "Location & weather" - builds out the slot S17
     // reserved for this story. Flat <h2>-only pattern, same as "Show/hide
     // lists"/"Reset options" - just a text input, no per-item list to hide.
     var weatherSection = document.createElement('div');
@@ -1870,7 +3030,7 @@
     weatherSection.appendChild(buildWeatherControls());
     content.appendChild(weatherSection);
 
-    // Sub-section 3: "Ignored items" - relocated verbatim (see
+    // Sub-section 4: "Ignored items" - relocated verbatim (see
     // buildIgnoredPanel); its own <summary>Ignored items</summary> already
     // reads as this sub-section's label, so no separate <h3> is added on
     // top of it.
@@ -1879,14 +3039,14 @@
     ignoredSection.appendChild(buildIgnoredPanel());
     content.appendChild(ignoredSection);
 
-    // Sub-section 4 (S19): "Deleted items" - same treatment as "Ignored
+    // Sub-section 5 (S19): "Deleted items" - same treatment as "Ignored
     // items" above, own <summary>/<details> intact, no separate heading.
     var deletedSection = document.createElement('div');
     deletedSection.className = 'tools-subsection';
     deletedSection.appendChild(buildDeletedPanel());
     content.appendChild(deletedSection);
 
-    // Sub-section 5 (S20): "Reset options" - flat <h2>-only pattern, same
+    // Sub-section 6 (S20): "Reset options" - flat <h2>-only pattern, same
     // as "Show/hide lists," since there's no per-item list to hide here.
     var resetSection = document.createElement('div');
     resetSection.className = 'tools-subsection';

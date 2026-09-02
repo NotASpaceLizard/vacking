@@ -111,6 +111,16 @@ header .tools-panel {
   flex-wrap: wrap;
 }
 
+/* S23: the three bulk-action buttons ("Select all"/"Deselect all" for the
+   list picker, "Unignore all", "Restore all") sit as plain siblings inside
+   their sub-section/panel, not inside a flex row - a small bottom margin
+   keeps each readably separated from the checkbox list or grouped entries
+   rendered directly below it. */
+.bulk-action-btn {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
 .packing-list summary {
   font-size: 1.1rem;
   font-weight: 600;
@@ -124,12 +134,31 @@ header .tools-panel {
   padding: 0;
 }
 
+/* S28: each picker row now also holds a "Delete" button as a sibling of
+   the <label> (which itself stays a flex row for its own checkbox+text) -
+   without this, the label's own `display: flex` (a block-level box) would
+   push the button onto its own line below rather than beside it. Same
+   li-is-a-flex-row / label-is-flex:1 pattern already used by .items li -
+   the row's own layout is now consistent with every other checkbox+button
+   row in this app. */
+.list-picker-options li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .list-picker-options label {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.25rem 0;
   cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+
+.list-picker-options li[hidden] {
+  display: none;
 }
 
 .global-controls {
@@ -240,7 +269,9 @@ button:hover {
 
 .add-item-form input[type="text"],
 .create-list-form input[type="text"],
-.weather-controls input[type="text"] {
+.weather-controls input[type="text"],
+.rename-list-input,
+.trip-length-controls input[type="number"] {
   font: inherit;
   flex: 1;
   min-width: 0;
@@ -249,6 +280,16 @@ button:hover {
   border-radius: 6px;
   background: var(--bg-page);
   color: var(--text);
+}
+
+/* S15: "Trip length" sub-section - a single small number input. The
+   shared `flex: 1` rule above only takes effect inside a flex container;
+   `.trip-length-controls` is a plain block div (no flex layout), so this
+   `max-width` is what actually keeps a short numeric value from
+   stretching to the sub-section's full width the way "Location &
+   weather"'s text input intentionally does. */
+.trip-length-controls input[type="number"] {
+  max-width: 6rem;
 }
 
 /* S16: "Location & weather" sub-section - a single text input, same
@@ -310,9 +351,27 @@ button:hover {
 }
 
 .ignored-group h3,
-.deleted-group h3 {
+.deleted-group h3,
+.list-picker-groups h3 {
   font-size: 1rem;
   margin: 0.5rem 0 0.25rem;
+}
+
+/* S22: first category heading sits directly under "Show/hide lists"' own
+   <h2> with no extra gap above it - every heading after the first still
+   gets the shared top margin above. */
+.list-picker-groups h3:first-child {
+  margin-top: 0;
+}
+
+/* S28: "Restore list" lives inside the deleted-group heading itself, next
+   to the list name - flex row so the button sits beside the text instead
+   of dropping to its own line (h3 has no flex layout by default). */
+.deleted-group h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .ignored-items,

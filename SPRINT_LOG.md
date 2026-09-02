@@ -864,7 +864,7 @@ Template only. One entry per half-day sprint.
   "chap stick" quick fix. See BACKLOG.md's S16 row for full detail. Sprint 9 stays closed; this
   is a hotfix on already-shipped code, not a reopen.
 
-## Sprint 10 — 2026-08-26 (DRAFT — tester testability check done, developer sanity check confirmed NOT done, not yet locked)
+## Sprint 10 — 2026-08-26 (CLOSED 2026-09-02 — S23 `Done`)
 
 - **Goal:** Three bulk controls for the Tools sub-sections that didn't have one yet — main
   investigated `script.js` directly and confirmed all three gaps were real. Deliberately
@@ -898,9 +898,104 @@ Template only. One entry per half-day sprint.
   queue sequences S23 behind S24/S25 anyway (see BACKLOG.md's Priority Queue section) — Developer
   will do the real sanity check when S23 comes up in the queue, not treat tester's testability
   verdict as a substitute for it.
-- **Carryover:** A real (not just unlogged) developer sanity check on S23 is the one remaining
-  item before this sprint can lock — scheduled for when S23's turn comes up in the priority
-  queue, not before.
+
+  **Developer sanity check (2026-09-02), the real one, against current `script.js` post-S24/S26/
+  S27 (the bulk-action code this story touches has genuinely shifted since S23 was first drafted -
+  confirmed directly, not assumed unchanged):** No blockers, but real findings, full detail in
+  BACKLOG.md's new S23 technical note. Summary: (1) a genuine tension in the AC's own text - "must
+  reuse the shared `setListVisible`" vs. "one save call for the whole bulk action" conflict,
+  since `setListVisible` already saves unconditionally on every call; recommends accepting N
+  redundant-but-harmless saves over adding batching complexity, flagged for override. Also found
+  a real simplification: putting the new button's label-recompute call *inside* `setListVisible`
+  itself satisfies all "3 event sources" the AC names for free, with zero separate wiring. (2) A
+  real placement bug caught by reading the actual render code: `ignoredPanelContent`/
+  `deletedPanelContent` get fully wiped and rebuilt on every panel refresh - a bulk button placed
+  naively "inside the panel content" per a literal AC reading would vanish after the first
+  refresh; must be a sibling of that div instead, built once. (3) "Unignore all" must iterate
+  using the exact same `isIgnored && !isDeleted` filter the panel itself uses, not a raw
+  `isIgnored` check, or it could incorrectly unignore a dual-state item currently showing only in
+  the Deleted panel. "Restore all" confirmed already safe with a raw `isDeleted` check (temp items
+  structurally can't reach it, same trace S29's own sanity check used). Both bulk handlers
+  confirmed to need per-item `updateRowHidden()` calls, not just a flag flip. Estimate: comparable
+  to S9's original promotion story. Reported directly to Scrum Master (raw ID) and main; TEAM_LOG.md
+  updated with this entry.
+- **Scrum Master's review, 2026-09-02:** all four findings folded into BACKLOG.md's S23 row
+  itself as required, checkable AC — not left only in this log's narrative or the row's own
+  Technical Notes: (1) the "is everything visible" computation must be data-first
+  (`LISTS.every(isVisible)`), not a DOM/checkbox snapshot; (2) "Unignore all"/"Restore all" must
+  be built once as siblings of their panel's content div, never placed inside it (or a
+  full-refresh rebuild would silently delete them); (3) "Unignore all" must use the exact
+  `isIgnored && !isDeleted` filter, not a raw check; (4) both handlers must call
+  `updateRowHidden()` per item, not just flip a flag. Also decided the one real tension directly
+  (implementation-detail authority): relaxed "one save call for the whole
+  bulk action" to accept N harmless redundant saves, adopting Developer's recommendation rather
+  than complicating `setListVisible` with a batch-mode flag for a non-correctness concern.
+  **Ratified by main, 2026-09-02 — no override**, both this decision and the four findings
+  themselves confirmed sound.
+- **Outcome:** AC locked and ratified — developer sanity check done, all findings folded in as
+  required AC, the one open tension decided directly and confirmed by main. Requesting Tester do
+  a quick confirmatory pass against the existing `test-plans/S23-bulk-tools-controls.md` (drafted
+  before these findings existed) — not a full re-review, but items (2)/(3)/(4) above are real
+  enough clarifications/fixes that the existing TCs are worth a quick check against, same tier as
+  S27's own light confirmatory pass.
+
+  **Tester's confirmatory pass landed, 2026-09-02 (same day, picked up independently on
+  respawn):** genuinely found something, not a rubber stamp — 3 real coverage gaps against
+  Developer's new findings, closed with new TC23.17-19, plus 2 existing TCs tightened.
+  `test-plans/S23-bulk-tools-controls.md` is now fully locked alongside the AC.
+- **Outcome:** **AC + test plan both fully locked, 2026-09-02.** Ready to implement whenever
+  S23's turn comes up in the priority queue (still behind S24/S28-S29/S25 per the PO's original
+  firm order — being fully ready doesn't jump it ahead of S25, same discipline this project has
+  held to throughout).
+- **Execution-order call, main, 2026-09-02:** with S28/S29 already `Done` and S25 still waiting on
+  Tester's testability check (no technical dependency either direction - confirmed against both
+  rows' own scope), main sent Developer to implement S23 now rather than sit idle. Scrum Master
+  concurred, no objection - same "don't idle Developer" precedent as S26/S27/S24 earlier.
+- **Implementation, 2026-09-02 (Developer):** all three controls built exactly per the locked AC.
+  `isEverythingVisible()` (data-first `LISTS.filter(function(l){return !isListDeleted(l.id);}).
+  every(isVisible)` - the deleted-list exclusion doubles as S28's own cross-story point 1) and
+  `setAllListsVisible(visible)` added to the visibility section; the bulk button's label-recompute
+  call was placed *inside* `setListVisible` itself (the sanity check's own "real simplification,"
+  adopted as-is) so all 3 named event sources - individual checkbox, the bulk button's own click,
+  S16/S26's weather auto-show/removal-prompt - recompute for free, no separate wiring at any call
+  site. `unignoreAll()`/`restoreAll()` added, both built once as true siblings of
+  `ignoredPanelContent`/`deletedPanelContent` inside their own `<details>` (finding 2), using each
+  panel's exact own render filter (finding 3 - `restoreAll()` additionally excludes purged items,
+  since S29 landed after this story's original AC text was drafted and its own cross-story
+  narrowing is already-locked AC), calling `updateRowHidden()` per affected item (finding 4).
+  Bulk-deselect marks each forced-off weatherTriggered list dismissed via the same
+  `markWeatherListDismissed` function the picker checkbox and S28's `deleteList` already call;
+  bulk-select deliberately does not touch provenance (the asymmetric resolution, unchanged). "One
+  save call" stays relaxed to N redundant per-list `setListVisible` calls, per the already-ratified
+  decision.
+- **Self-verification:** new dedicated script `c:\tmp\pw-test\vacking-tests-s23.js` -
+  **19/19 PASS**, covering every locked TC including all three added by Tester's confirmatory pass
+  (TC23.17-19). Two rounds of test-script bugs caught and fixed before this - not app defects: the
+  first full run surfaced 6 apparent failures, all traced to the test script's own wrong
+  assumption that the default-visibility baseline is "everything visible" (S16's own default
+  fallback excludes Rain/Cold/Snow, so it isn't) and one row-visibility ordering mistake (clicking
+  a just-hidden item's own "Delete" button instead of its still-reachable Ignored-panel entry) -
+  fixed by explicitly forcing a genuinely-fully-visible baseline before each affected assertion and
+  routing the dual-state setup through the Ignored panel's own Delete button, same S18 precedent
+  `vacking-tests-s18-s20.js` already established. Full regression baseline re-run clean: 162/162
+  across the 8 canonical suites, plus both S28/S29 formal-pass scripts (mine and Tester's own
+  independent one) re-confirmed unaffected (31/31 + 3 N/A each). BACKLOG.md's S23 row and Priority
+  Queue entry flipped to `In Review`.
+- **Tester's formal pass, 2026-09-02:** confirmed the purge-exclusion fix directly against
+  BACKLOG.md's own S23 row (not just Developer's self-verification note) before adding a new
+  **TC23.20** to `test-plans/S23-bulk-tools-controls.md` to cover it — a real, genuine coverage
+  gap Scrum Master had independently caught and flagged (S29's purge-exclusion narrowing postdates
+  S23's original test-plan draft, so nothing in the file mentioned "purge" at all before this).
+  **20/20 PASS, zero defects.** Full regression baseline independently re-run: **193/193 across
+  all 9 canonical suites** (S28/S29's formal-pass script now folded in as the 9th), zero
+  collateral regression. Full Results table with raw output in the test-plan file.
+- **Outcome:** **CLOSED.** S23 formally passes 20/20, zero defects, full 193/193 regression clean.
+  All three bulk controls (picker select/deselect-all, Ignored-panel unignore-all, Deleted-panel
+  restore-all) ship complete, including the cross-story purge-exclusion fix S29's later narrowing
+  required — caught, implemented, and test-covered before formal execution, not discovered as a
+  surprise mid-run. BACKLOG.md's S23 row and Priority Queue entry flipped to `Done`.
+- **Carryover:** None into sprint 10's own scope. S25 (AC + test plan both already fully locked)
+  is next up for Developer.
 
 ## Sprint 11 — 2026-08-26 (LOCKED IN)
 
@@ -1090,7 +1185,7 @@ Template only. One entry per half-day sprint.
 - **Carryover:** Tester's formal S26/S27 pass is the one remaining item before sprint 12 closes.
   Developer moving on to S24 next, per Scrum Master's locked implementation order.
 
-## Sprint 13 — 2026-08-31 (DRAFT — AC drafted directly, developer sanity check + tester testability check both requested, not yet locked)
+## Sprint 13 — 2026-08-31 (CLOSED 2026-09-02 — S28/S29 both `Done`)
 
 - **Goal:** Two new PO requirements relayed by main, both extending S18-S20/S24's existing
   delete/restore mechanics rather than introducing a new concept: (1) delete an entire list (any
@@ -1154,11 +1249,536 @@ Template only. One entry per half-day sprint.
   (sequencing, S25's narrowing, S28's five cross-story resolutions, S29's S23-exclusion) confirmed
   sound as scoped, no further overrides. Go-ahead to implement is gated on Developer's sanity
   check landing, not any additional review round.
-- **Outcome:** AC fully reviewed and ratified by main; awaiting developer sanity check (requested,
-  running in parallel with Tester's S26/S27/S24 formal pass) + tester testability check before
-  this sprint locks and implementation starts.
-- **Carryover:** N/A — sprint not yet started; implementation doesn't begin until the sanity
-  check lands, same discipline as every prior new story.
+- **Developer's sanity check, 2026-09-02 — four real pre-implementation findings, zero code
+  changed:** (1) S28's row-hidden three-clause fix also has to reach `isListFullyChecked`/
+  `isScopeFullyChecked`/`setAllChecked` (S6/S7/S18's fully-checked computation and bulk-setter),
+  not just the row's own `hidden` attribute — same exclusion principle, one more read site found
+  by tracing every caller rather than assuming the row-hidden fix alone was sufficient. (2)
+  `createItemRow` duplicates the hidden-computation logic rather than sharing it with every other
+  ignore/delete/restore site — required extraction: one shared `isRowHidden(listId, item)` helper,
+  same discipline as S16's `setListVisible`/S24's `buildListPickerOption` extractions. (3)
+  `setListVisible` needs `isListDeleted` awareness folded in, plus a new `listPickerRowsByListId`
+  map retaining each list's whole picker `<li>` (not just its checkbox, which is all
+  `visibilityCheckboxesByListId` currently retains) — without it, hiding a deleted list's checkbox
+  alone would leave a visually broken half-hidden picker row. (4) S29's Factory Reset addendum
+  was incomplete — it needs to also clear `packing-purged-items-v1`, not just S28's two new keys,
+  for the same orphaned-residue-hygiene reasoning already applied to every prior addendum. All
+  four folded into BACKLOG.md's S28/S29 rows as required, checkable AC, not left as narrative in
+  this log alone.
+- **Tester's testability check, 2026-09-02:** drafted `test-plans/S28-delete-whole-list.md` (22
+  TCs) and `test-plans/S29-purge-deleted-item.md` (12 TCs) directly against the locked rows, not
+  from a summary. All four of Developer's named findings got a dedicated TC each. No AC-level
+  ambiguities needing escalation. Two S28 TCs + one S29 TC correctly marked N/A, not fail — their
+  S23 prerequisites (picker bulk control, Deleted-panel "Restore all") don't exist yet, same
+  handling as S24's TC24.13. **One real correctness gap found by Tester's own cross-check, not
+  covered by any of Developer's four findings:** S28's AC says restoring a deleted weather list
+  clears stale `weatherListProvenance` "the same way a manual re-check already does" — but that
+  clearing logic today lives only inside the picker checkbox's own `change` handler (S26's code);
+  Restore-list is a different button/code path entirely, and nothing confirmed that path calls
+  the same logic. Main escalated this from "pending Developer confirmation" to a required,
+  explicit **5th AC item for S28** (same correctness-gap tier as Developer's four findings, not a
+  stylistic nitpick) — Restore-list must call the identical shared provenance-clearing logic,
+  extracted into one function if it isn't already, so the two callers can't drift apart later.
+  Folded into BACKLOG.md's S28 row. Also flagged directly to Developer by main ahead of
+  implementation starting, not left to be discovered mid-build.
+- **Outcome:** AC fully reviewed/ratified by main, developer-sanity-checked, tester-testability-
+  checked, and the one correctness gap Tester's cross-check found is now folded in as a required
+  AC item. **S28/S29 AC is fully locked as of 2026-09-02 — ready for implementation, no further
+  planning round needed.**
+- **Implementation, 2026-09-02 (Developer):** found the working tree already carried substantial
+  uncommitted S28/S29 backend groundwork from an earlier session (the four storage keys,
+  `isRowHidden`, `isListDeleted`, `updateListVisibilityDom`, `setListVisible`'s deleted-list
+  no-op guard, `isPurged`/`setPurged`, `markWeatherListDismissed`/`clearWeatherListProvenance`,
+  and the `listPickerRowsByListId` map declaration) — confirmed via `git diff --stat script.js`
+  (262 insertions before this session's own edits) rather than trusting the "untouched" framing
+  in the kickoff brief, which turned out to describe `buildListPickerOption` specifically (true)
+  but not the whole file (not true). Built the remaining, genuinely-missing pieces: `deleteList`/
+  `restoreList`/`removeFromListDeleteSweptSet` functions; the picker row's "Delete" button
+  (`buildListPickerOption`, now also populates `listPickerRowsByListId` and fixes the checkbox's
+  `change` handler to call `markWeatherListDismissed`/`clearWeatherListProvenance` instead of
+  inlining the same two lines a third time — closes the gap the already-uncommitted code's own
+  comment claimed was already closed); `buildListSection`'s initial `hidden` computation now ORs
+  `isListDeleted` (persists correctly across a reload); `refreshDeletedPanel`'s render filter
+  ("deleted AND NOT purged"), grouping trigger ("≥1 deleted item OR the list itself is deleted"),
+  "Restore list" button (inside each group's heading), "Delete permanently" button (PO's exact
+  verbatim confirm text), and the individual "Restore" handler now also clears the swept-set entry;
+  `restoreOriginalItems` also clears the purge flag for po-sourced items; `factoryReset` now clears
+  all three new keys (`packing-deleted-lists-v1`, `packing-list-delete-swept-items-v1`,
+  `packing-purged-items-v1`). Two small `style.css` additions so the new buttons lay out on one
+  row instead of wrapping (`.list-picker-options li`/`label` flex fix; `.deleted-group h3` flex fix
+  for "Restore list").
+- **One AC-internal contradiction found and resolved, flagged for Scrum Master/Tester's
+  awareness before the formal pass:** S28's own row says both "reuses `setDeleted(listId, item,
+  true)` verbatim, called once per item" (mechanical, every po/permanent item in a deleted list)
+  AND, separately, that the new third OR-clause exists "without needing to touch that item's own
+  deleted flag at all." These can't both hold for the same item. Implemented the former (every
+  item's own flag does get set true) because the latter reading produces a real bug:
+  `refreshIgnoredPanel`'s filter (`isIgnored(item) && !isDeleted(item)`) has no `isListDeleted`
+  awareness, so an ignored item inside a newly-list-deleted list would incorrectly keep showing in
+  the Ignored panel unless its own flag actually flips true — confirmed by direct test (self-
+  verification's TC28.6). `test-plans/S28-delete-whole-list.md`'s own TC28.6 wording ("its own
+  packing-deleted-items-v1 entry is absent/false") should be corrected before Tester's formal pass
+  runs against it, or it will read as a defect against correct, necessary behavior.
+- **Self-verification, 2026-09-02:** new dedicated script
+  `c:\tmp\pw-test\vacking-tests-s28-s29.js` — **31/31 executable PASS** (TC28.17/TC28.18/TC29.7
+  correctly N/A pending S23, same handling as TC24.13). Full regression baseline re-run clean:
+  `vacking-tests.js` 25/25, `vacking-tests-s13.js` 12/12, `vacking-tests-s1cr-s21-formal.js`
+  19/19, `vacking-tests-s16-formal.js` 19/19, `vacking-tests-s17.js` 14/14,
+  `vacking-tests-s18-s20.js` 27/27, `vacking-tests-tc8.5-fix.js` 6/6,
+  `vacking-tests-tester-s24-s26-s27-formal.js` 41/41 (1 N/A) — zero collateral regression, zero
+  console/pageerror anywhere. BACKLOG.md's S28/S29 rows flipped to `In Review`.
+- **Tester's formal pass, 2026-09-02:** applied the TC28.6 correction to
+  `test-plans/S28-delete-whole-list.md` before running — confirmed the actually-implemented sweep
+  behavior (own flag set true + swept-set entry) directly against `deleteList()` itself first,
+  not just Developer's note. **31/31 executable PASS, 3 correctly N/A (TC28.17/18, TC29.7 —
+  pending S23), zero defects.** Also confirmed `restoreList()` genuinely calls
+  `clearWeatherListProvenance()`, resolving TC28.16 from "pending Developer confirmation" to
+  confirmed — the 5th AC item's requirement holds in practice, not just in the code's own intent.
+  Full regression baseline independently re-run: 162/162 across all 8 canonical suites, zero
+  collateral regression. Full Results tables with raw output in both test-plan files.
+- **Outcome:** **CLOSED.** S28 and S29 both formally pass (31/31 and 11/11 executable, 3 total
+  correctly N/A), zero defects, full regression clean. BACKLOG.md's S28/S29 rows and this sprint's
+  header flipped to `Done`/CLOSED. The one AC-internal contradiction Developer's implementation
+  caught got corrected directly in each row's own text (not just narrated here), so a future
+  reader hits the resolved reading, not the original contradiction.
+- **Post-closure note, 2026-09-02 (does not reopen this sprint):** a real, pre-existing bug in
+  `restoreList()` (only recomputed `hidden` for delete-time swept items, not every current item)
+  was found and fixed during S15's implementation, which was the first story capable of adding a
+  new item to a still-list-deleted list — see sprint 15's own entry and BACKLOG.md's S28 row for
+  full detail. Same "fix in place, cross-reference from the row that surfaced it, don't reopen the
+  closed sprint" treatment as S26's TC26.12 fix.
+- **Carryover:** None into sprint 13's own scope. S25's one flagged sanity-check item (id-frozen-
+  on-rename safety) was answered by Developer directly during this sprint's wrap-up (empirical
+  `slugify()` call-site grep) and the S28-delete/restore-leaves-`packing-custom-lists-v1`-untouched
+  follow-up was confirmed directly by Scrum Master once S28 shipped — both folded into sprint 14
+  below. Tester's S25 testability check and Developer's S23 implementation are proceeding in
+  parallel now (main's sequencing call, 2026-09-02 — no dependency between the two, no reason for
+  either to wait on the other; see BACKLOG.md's Priority Queue for the full reasoning).
+
+## Sprint 14 — 2026-09-02 (CLOSED 2026-09-02 — S25 `Done`)
+
+- **Goal:** S25 — rename a custom list (fix-a-typo use case). Directly behind S28/S29 in the
+  PO's confirmed priority queue; only meaningful now that S24 (custom lists) is `Done`. Narrowed
+  since 2026-08-31 to rename-only (S28's generic list-delete already covers deleting a custom
+  list).
+- **Committed stories (proposed):** S25 (see BACKLOG.md for full AC). Full AC drafted directly
+  by Scrum Master on restart-recovery, while Developer/Tester were mid-flight on S23's
+  confirmatory pass and TC26.12 corroboration — no idle time wasted waiting for peer IDs to be
+  brokered.
+- **Planning status:** AC drafted. Headline decision: a custom list's `id` is frozen for life at
+  creation time and never regenerated on rename — only the `name` field in
+  `packing-custom-lists-v1` (and the matching in-memory `LISTS` entry) changes. Chosen specifically
+  to avoid a recurring migration burden across every id-keyed storage key and in-memory map this
+  codebase has accumulated (`packing-visible-lists-v1`, `packing-state-v1`,
+  `packing-ignored-items-v1`, `packing-deleted-items-v1`, `packing-permanent-items-v1`, S28's two
+  keys, S29's purge key, plus `sectionsByListId`/`listControlButtons`/
+  `visibilityCheckboxesByListId`/`listPickerRowsByListId`/`itemRowsByListId`) — a real, repeatable
+  cost the id-regeneration alternative would pay on every single rename, not just once like S1's
+  CR. Collision/empty-name handling mirrors S24's creation-time rules exactly, reusing the same
+  check rather than inventing a second one (with an explicit required self-exclusion fix: the
+  collision check must exclude the list being renamed from its own comparison set). Interaction
+  model (inline text input + explicit Save/Cancel buttons, Enter commits, Escape or a plain blur
+  reverts) deliberately reuses this app's existing S8/S24 vocabulary rather than a modal or
+  `window.prompt()` — and deliberately inverts S16's blur-commits precedent, since an inline
+  rename has no other state worth protecting from an accidental click-away the way S16's
+  destination field does. Cross-story consequences (S28's picker-row-hidden making Rename
+  unreachable on a list-deleted custom list; S20's Factory Reset/"Restore original items" already
+  correctly unaffected; S23's three bulk controls having zero interaction with list names; S29
+  being orthogonal) all resolved directly, no PO escalation needed. **Flagged specifically for
+  Developer's sanity check:** confirm no existing code path re-derives a list's `id` from its
+  current `name` at render/lookup time — the one empirical fact the whole "id frozen" design rests
+  on, needs verifying against real `script.js`, not assumed.
+- **Developer's sanity check, 2026-09-02:** answered the one flagged question directly and
+  empirically — grepped every `slugify()` call site in `script.js`; only two exist (PO-item load
+  time, custom-list creation time inside `buildCreateListForm`'s submit handler); nothing
+  re-derives a list's `id` from its current `name` at render/lookup time. The frozen-id design is
+  confirmed safe. Scrum Master treats this as satisfying the sanity-check gate (same light tier as
+  S27's folded-in confirmatory pass, given how contained the rest of the story is once this one
+  architectural risk is resolved) and separately confirms the one remaining flagged cross-story
+  item directly once S28 shipped: read `deleteList()`/`restoreList()` in `script.js` — neither
+  references `packing-custom-lists-v1` at all, so a list's `name` (including any prior rename) is
+  completely untouched by S28's delete/restore, as the AC assumed.
+- **Tester's testability check, 2026-09-02:** drafted `test-plans/S25-rename-custom-list.md` (21
+  TCs) directly against the locked row. Independently re-confirmed both of Developer's/Scrum
+  Master's own empirical checks rather than taking either on faith: the frozen-id sanity-check gate
+  (re-grepped `script.js` directly) and the S28-noninterference item (only 3 references to the
+  custom-lists storage key exist total — load, save-on-create, Factory Reset — confirmed
+  `deleteList`/`restoreList` touch none of them). **One real AC gap found:** the row never stated
+  which edit-mode behavior a collision no-op follows (grouped with empty/whitespace, staying in
+  edit mode, or with Escape/Cancel/blur, reverting) — genuinely ambiguous as originally written.
+  Scrum Master resolved it directly, grounded in existing precedent rather than a fresh guess:
+  groups with empty/whitespace (stays in edit mode, colliding text preserved), since S24's own
+  creation-time collision handling was itself explicitly modeled on S8's "input keeps whatever was
+  typed" behavior, and a collision is a failed commit attempt, not an abandon-the-edit gesture.
+  Folded into BACKLOG.md's S25 row directly.
+- **Outcome:** **AC and test plan both fully locked, 2026-09-02** — ready for Developer to
+  implement whenever its turn arrives. S23 is currently ahead of it in execution order (main's
+  sequencing call, sprint 10 above) but this doesn't change the PO's underlying value-priority —
+  S25 still outranks S23 in the confirmed queue.
+- **Implementation, 2026-09-02 (Developer):** `renameCustomList(list, newName)` added - mutates
+  `list.name` and the matching `packing-custom-lists-v1` entry, updates the section's `<summary>`
+  in place, unconditionally refreshes both the Ignored and Deleted panels so any of that list's
+  grouped entries don't show a stale name. `buildListPickerOption` extended with a
+  `list.custom`-gated inline edit mode (Rename/Save/Cancel buttons plus a `.rename-list-input`,
+  DOM order checkbox->name->Rename->Delete, everything mutating the same `<li>` node throughout -
+  never rebuilt). Enter/Save commit; Escape/Cancel/a plain blur all revert (deliberately the
+  opposite of S16's blur-commits precedent); empty-whitespace and collision commit attempts both
+  stay in edit mode with the invalid/colliding text left visible, per the locked resolution; the
+  collision check explicitly excludes the list's own current id from its comparison set.
+- **One real UI race found and fixed during implementation, not anticipated by the AC's own
+  text:** focus-blur ordering means an input's `blur` event fires BEFORE a just-clicked button's
+  own `click` handler runs (when focus shifts to that button) - a naive "blur reverts" handler
+  would have reverted the edit out from under Save/Cancel's own pending click, since blur would
+  already have hidden them by the time their click tried to fire. Fixed with the standard,
+  cross-browser-safe pattern: `event.preventDefault()` inside a `mousedown` listener on both Save
+  and Cancel, which keeps focus on the input entirely (blur never fires when clicking them), so
+  the input's own blur handler only ever runs for a genuine click-away elsewhere on the page.
+- **Self-verification:** new dedicated script `c:\tmp\pw-test\vacking-tests-s25.js` -
+  **21/21 PASS**, including TC25.20 (S23's bulk controls don't reference list names) - the locked
+  test plan wrote this one N/A pending S23, but S23 shipped earlier the same session (sprint 10
+  above), so it was re-confirmed directly as genuinely executable rather than left stale; flagged
+  to Tester to update the test plan's own N/A marking before the formal pass. Two test-script bugs
+  caught and fixed along the way, not app defects: TC25.11 initially used a temp item to check
+  reload-survival (temp items are explicitly never persisted, per S8/S18 - would have timed out
+  waiting for a vanished row) and TC25.14 initially used a temp item for its "deleted" half
+  (deleting a temp item removes it outright, per S18 - it can never appear in the Deleted panel at
+  all) - both fixed by promoting the relevant item to permanent first, same S18/S19 precedent every
+  prior sprint's own test scripts already establish for this exact distinction. Full regression
+  baseline re-run clean across all 9 canonical suites (193/193, per Tester's own just-updated
+  citation count after S23's formal pass). BACKLOG.md's S25 row and Priority Queue entry flipped
+  to `In Review`.
+- **Tester's formal pass, 2026-09-02:** confirmed S23's flip to `Done` directly (grepped
+  BACKLOG.md/SPRINT_LOG.md) before treating it as settled. Fixed TC25.20 to executable —
+  independently re-confirmed S23's bulk handlers key by id, not name, rather than taking
+  Developer's note on faith — and added a new **TC25.21** covering the blur-vs-click race
+  Developer found and fixed, both before running. **22/22 PASS, zero defects.** Full regression
+  baseline independently re-run: **213/213 across all 10 canonical suites**, zero collateral
+  regression. Full Results table with raw output in `test-plans/S25-rename-custom-list.md`.
+- **Outcome:** **CLOSED.** S25 formally passes 22/22, zero defects, full 213/213 regression clean.
+  BACKLOG.md's S25 row and Priority Queue entry flipped to `Done`. This closes out everything
+  currently in the priority queue except S15 (AC locked, Tester's testability check now starting)
+  and S22 (still fully unscoped).
+- **Carryover:** None into sprint 14's own scope.
+
+## Sprint 15 — 2026-09-02 (REOPENED 2026-09-02 — stop-the-line PO change request on S15's display
+model; closure below superseded, kept for history)
+
+- **Goal:** S15 — trip-length auto-quantity. With S24/S26/S27/S28/S29/S23/S25 all `Done`, this and
+  S22 are the only unscoped items left in the priority queue. Main's explicit call: start S15's
+  planning now as a genuinely fresh round, not a resume of the sprint-4/5-era decisions sitting in
+  its row — those predate almost every mechanic this codebase now has (delete/restore, custom
+  lists, purge, bulk controls, the weather engine, the Tools panel's own restructuring).
+- **Committed stories (proposed):** S15 (see BACKLOG.md for full AC). Story scope unchanged from
+  the original ask (underwear/socks in CLOTHES render as N individual checkable rows, driven by a
+  user-settable trip-length input, default 7) — what's new is everything the story now has to
+  interact with correctly, and one genuinely open placement question the PO's later Tools
+  order-lock never actually resolved.
+- **Planning status:** AC drafted directly by scrum-master. **Headline generalization:** the
+  original "checked-state survives a shrink-then-regrow" guarantee now must extend to *every*
+  per-item storage concern — ignored (S10), deleted (S18), purged (S29) — none of which existed in
+  2026-08-26. Required: a regenerated row on regrow must go through the exact same shared
+  `createItemRow`/`isRowHidden` path every other row uses, not a parallel scaling-specific
+  construction path. Six cross-story consequences (S18/S19, S28, S29, S23, S24/S8/S9, S16/S21)
+  resolved directly, all either "free consequence, no special-casing" or "confirmed zero
+  interaction" — no PO escalation needed on any of them. **One deliberate non-expansion, flagged
+  for override:** scaling stays limited to the original two items (underwear/socks) — several
+  newer lists have plausibly-scaling consumables (Milly's food, CPAP-water) but extending scope
+  there is a separate product decision, not bundled in here, same "ship the literal ask" precedent
+  as S17→S22/S24→S25. **One genuine placement gap found and resolved directly:** S17 reserved a
+  "Trip length" Tools sub-section, but the PO's later explicit 5-sub-section order-lock never
+  actually names it — read as an omission (that lock's own conversation was about repositioning
+  "Location & weather" while S15 was still parked), not a deliberate drop. Decided: Trip length
+  inserts as the Tools panel's 2nd sub-section, immediately after "Show/hide lists" and before
+  "Location & weather," pushing everything else back by one — same insertion mechanics S16's own
+  position-2 insertion already used. Input mechanics (plain number input, floor of 1 silently
+  clamped, commits on blur/Enter reusing S16's exact pattern) decided directly too. **Flagged
+  specifically for Developer's sanity check, not assumed:** (a) confirm `createItemRow`/
+  `isRowHidden` really is the one shared construction path a regenerated row would go through; (b)
+  confirm shrinking a scaling list actually removes DOM nodes/array entries rather than merely
+  toggling `hidden` — a different mechanic than this app's usual precedent, needs to be a confirmed
+  intentional design choice; (c) confirm whether any sprint-5-era partial implementation still
+  exists in `script.js` needing rework, or whether this is a clean-slate build.
+- **Ratified by main, 2026-09-02 — no override on either flagged call:** the non-expansion of
+  scaling scope confirmed as the right conservative read, not scope creep dressed up as
+  thoroughness; the Tools sub-section placement confirmed as a UX-ordering call well within
+  existing delegated authority, same tier as every prior sub-section placement decision. Both
+  annotated directly in BACKLOG.md's S15 row.
+- **Developer's sanity check, 2026-09-02 — all three confirmed, one real finding folded in:**
+  (a) `createItemRow` confirmed as the sole main-list item-row builder (every other
+  `document.createElement('li')` in `script.js` is a separate, display-only panel/picker
+  surface) — a regenerated scaling row on regrow is safe by construction. (b) Shrinking's
+  DOM/array removal is confirmed as the right mechanic, and — the real finding — it's structurally
+  identical to `deleteItem`'s already-proven temp-item-splice branch (splice `list.items`, remove
+  the `<li>`, delete the `itemRowsByListId` entry); **required: reuse that shape (or extract one
+  tiny shared helper) rather than write new logic.** Since every storage lookup keys by
+  `item.id`, not object identity, a regrow's fresh object correctly picks up whatever state
+  persisted under that id — confirms the generalization holds structurally. Bonus: no
+  "highest-length-ever-reached" bookkeeping needed, `list.items` always holds exactly the current
+  count. (c) Confirmed clean-slate — no `packing-trip-length-v1` key or `scalesWithTripLength`
+  flag exists anywhere yet, nothing to rework. No blockers. All folded into BACKLOG.md's S15 row.
+- **Tester's testability check, 2026-09-02:** fully rewrote `test-plans/S15-trip-length-auto-quantity.md`
+  (25 TCs) against the new AC, replacing the stale sprint-4/5 draft entirely, as instructed.
+  Independently re-confirmed Developer's sanity check rather than taking it on trust (own
+  clean-slate grep; separately confirmed `deleteItem`'s temp-branch shape already includes
+  unconditional panel refreshes — resolves what would've been a real gap around shrink needing to
+  refresh the Ignored/Deleted panels, already covered by construction). **Two real gaps found by
+  direct inspection, both resolved directly and folded into BACKLOG.md's S15 row:** (1) Factory
+  Reset never mentioned clearing `packing-trip-length-v1`, unlike every other key added since S20
+  — required fix, same completeness bar. (2) Load-time handling of a corrupted stored value was
+  unaddressed (the floor-of-1 clamp only covers a live commit) — required fallback to default (7),
+  generalized the same way S16's own `defaultVisibleListIds()` covers all three synthesized-default
+  branches. Also flagged, non-blocking: S15's new Tools sub-section will make S16/S19/S20's own
+  sub-section-order assertions stale once it ships, same shape as S16's own reorder fallout — noted
+  for whoever runs the formal pass, not an AC change.
+- **Outcome:** **AC and test plan both fully locked, 2026-09-02** — ready for Developer to
+  implement.
+- **Implementation, 2026-09-02 (Developer):** `underwear`/`socks` removed from CLOTHES' raw
+  content literal; generated instead right after the main slugify pass via a new
+  `SCALING_BASE_NAMES` block (`scalingItemId`/`buildScalingItem`, `loadTripLength`/
+  `saveTripLength` - the latter falling back to the default 7 for every invalid load-time case per
+  finding 2). `applyTripLength(newLength)` added: shrink reuses `deleteItem`'s exact temp-item-
+  removal shape (splice/remove/delete-map-entry) per the required finding, storage entries for
+  removed ids left completely untouched; grow builds new rows via `createItemRow` plus a new
+  `insertScalingRowsAfter()` helper that threads the DOM/array insertion point right after the
+  previous highest-numbered row of the same base name, so new rows land clustered with their
+  siblings rather than scattered to the literal end of the whole list (an implementation-detail
+  choice neither AC needed to specify). New "Trip length" Tools sub-section inserted at position
+  2 (`buildTripLengthControls()`); later sub-section-order comments in `buildToolsPanel`
+  renumbered 3-6 for accuracy. Factory Reset clears the new key.
+- **One real bug found and fixed, not anticipated by either story's own AC - a pre-existing gap
+  in already-`Done` S28 code, only exposed by a genuinely new S15 capability:** `restoreList()`
+  only ever called `updateRowHidden` for items present in the delete-time swept-set. This was
+  harmless for S28 alone, since nothing could add a new item to a list while it was list-deleted -
+  S8's own add-item form is physically unreachable behind a hidden `<section>`. S15's trip-length
+  input is a *global* Tools control, not scoped to any one list's own visibility/deleted state, so
+  growing trip length while CLOTHES is list-deleted is the first way to inject brand-new items
+  into a still-deleted list. Those new rows' own `isDeleted` flag is correctly `false` (never
+  swept in), but their `hidden` attribute (set `true` at creation via the `isListDeleted` clause)
+  was never recomputed once the list-level flag cleared on restore, since `restoreList` never
+  touched anything outside the swept-set. **Fix:** `restoreList` now recomputes `hidden` for every
+  current item in the list unconditionally, not just the swept ones - safe regardless of scope,
+  since `isRowHidden` already keeps a genuinely still-individually-deleted (non-swept) item hidden
+  on its own merits; only which items' own `isDeleted` flag actually flips back to `false` still
+  needs the narrower swept-set scoping. Found by TC15.14 failing in self-verification (not
+  foreseen by review), fixed, re-verified: TC15.14 and the full 25-case suite both pass clean
+  afterward, and the fix was independently re-run against both existing S28/S29 formal-pass
+  scripts (mine and Tester's) with zero collateral regression to any of their own already-passing
+  assertions.
+- **Self-verification:** new dedicated script `c:\tmp\pw-test\vacking-tests-s15.js` -
+  **25/25 PASS** (24/25 before the `restoreList` fix above, 25/25 after).
+- **Significant, flagged-not-silently-patched regression-suite fallout, same precedent as S1
+  CR/S17's relocation (Developer flags real fallout from a content-changing story; Tester fixes
+  its own canonical scripts during the formal pass, not Developer):** `underwear`/`socks` turn out
+  to have been the de facto "pick literally any ordinary Clothes item" stand-in across nearly
+  every test script written since sprint 1, since they were the PO's original first two items.
+  Removing them as single fixed items (they're now N individual rows) breaks six of Tester's
+  pre-existing canonical scripts: `vacking-tests.js` (3 TC failures), `vacking-tests-s1cr-s21-
+  formal.js` (crashes outright - `slugify(undefined)`), `vacking-tests-tc8.5-fix.js` (crashes),
+  `vacking-tests-s17.js` (crashes), `vacking-tests-s18-s20.js` (crashes), and `vacking-tests-
+  tester-s28-s29-formal.js` (crashes) - all left untouched, not edited by Developer. Developer's
+  own two affected self-verification scripts (`vacking-tests-s23.js`, `vacking-tests-s28-s29.js`)
+  were fixed directly (now using `hoodie`/`shirts`/`sunglasses` in place of `socks`/`underwear`,
+  re-verified clean: 19/19 and 31/31+3N/A respectively). Full regression baseline otherwise clean
+  where unaffected: `vacking-tests-s13.js` 12/12, `vacking-tests-s16-formal.js` 19/19,
+  `vacking-tests-tester-s24-s26-s27-formal.js` 41/41 (1 N/A), `vacking-tests-s25.js` 21/21. This is
+  *in addition to* the already-flagged Tools-sub-section-order staleness (S16/S19/S20's own
+  assertions) noted in this row's planning section above - two independent staleness vectors from
+  the same story, both expected, neither a defect.
+- **Tester's formal pass, 2026-09-02:** independently re-confirmed the S28 `restoreList()` fix
+  directly against `script.js` (the `updateRowHidden` loop moved out of the swept-set-only
+  `forEach` into a separate pass over all `list.items`) before adding a new **TC15.26** to
+  `test-plans/S15-trip-length-auto-quantity.md` to cover the exact scenario, rather than taking
+  Developer's self-verification report on faith. Absorbed both flagged staleness vectors as
+  carried over: fixed all six regression scripts named by Developer
+  (`vacking-tests.js`, `vacking-tests-s1cr-s21-formal.js`, `vacking-tests-tc8.5-fix.js`,
+  `vacking-tests-s17.js`, `vacking-tests-s18-s20.js`, `vacking-tests-tester-s28-s29-formal.js`),
+  plus two more found independently while re-running the baseline (`vacking-tests-s17.js`'s
+  TC17.13 still asserting a not-yet-built "Trip length" stub — the same S16/S19/S20-reorder
+  fallout this sprint's own testability review had proactively flagged, now materialized for
+  real; `vacking-tests-s18-s20.js`'s TC20.6 hardcoded pre-S15 total-item count). Also discovered
+  and absorbed S22's own picker-grouping fallout, which had landed independently during this same
+  session and broke a structural DOM-nesting assertion in two more Tester-authored scripts
+  (`vacking-tests-tester-s23-formal.js`'s TC23.1, `vacking-tests-tester-s24-s26-s27-formal.js`'s
+  TC24.1) — both fixed. Wrote an independent formal-pass script
+  (`c:\tmp\pw-test\vacking-tests-tester-s15-formal.js`, all 26 TCs, fixtures varied for
+  independent coverage). **Result: 26/26 PASS, zero defects.** Full regression baseline
+  independently re-run, all 11 canonical suites clean: **239/239 executable, zero failures.**
+  Full Results table with raw output in `test-plans/S15-trip-length-auto-quantity.md`.
+  **Flagged, deliberately left for a deliberate team call, not unilaterally decided:**
+  `vacking-tests-tester-s28-s29-formal.js`'s TC28.17/TC28.18 are still hardcoded N/A "pending
+  S23," but S23 shipped earlier the same session — the identical shape of staleness already
+  fixed for S25's TC25.20. Resolved separately below (Scrum Master's ruling).
+- **Outcome (superseded below, kept for the historical record):** **CLOSED.** S15 formally passes
+  26/26, zero defects, full 239/239 regression clean across all 11 canonical suites. BACKLOG.md's
+  S15 row and Priority Queue entry flipped to `Done`.
+- **Carryover (superseded below):** None into sprint 15's own scope. The TC28.17/TC28.18 stale-N/A-
+  marker question Tester flagged above is resolved as its own item, not folded into this sprint's
+  scope — see Scrum Master's ruling on S28's row in BACKLOG.md and the note added below.
+
+- **STOP-THE-LINE REOPEN, 2026-09-02 (main relaying direct PO feedback on the live app):** the
+  `Done` closure above is superseded, not deleted. PO's exact words looking at CLOTHES with a
+  multi-day trip length set: "this was not what i had intended with respect to multi-day packing.
+  wanted something more like 'underwear (7)' not 'underwear 1, underwear 2, ..., underwear 7'." The
+  just-shipped N-individual-rows display model — the entire subject of this sprint's formal pass
+  above — is rejected on sight as a display model, independent of its 26/26-clean test evidence
+  (the tests correctly confirmed the AC as written; the AC itself is what the PO is now overriding).
+- **Redraft, done directly in BACKLOG.md's S15 row (full detail there, summarized here):** exactly
+  one row per scaling base name (`underwear`, `socks`), plain `slugify(baseName)` id (reverting to
+  the same id scheme every ordinary PO item uses — no more `-N` suffix), label recomputed as
+  `baseName + ' (' + tripLength + ')'` on every trip-length change, no DOM/array churn at all. This
+  is a genuine simplification of the shipped mechanism, not an addition to it — `SCALING_BASE_NAMES`/
+  `scalingItemId`/`buildScalingItem`/`insertScalingRowsAfter`/`applyTripLength`'s grow/shrink
+  branches in `script.js` get substantially cut down, not extended. Ignore/Delete/Restore/Purge stay
+  mechanically unchanged (booleans on the one row) — confirmed NOT a new ambiguity, since no item
+  anywhere in this app has ever had partial ignore/delete semantics; collapsing to one row just
+  means the existing flag now covers the whole quantity by construction. TC15.14/TC15.26 (which
+  specifically exercised growing/shrinking a *range* of row ids) are now moot and need rewriting,
+  not just re-running, once Tester's testability check resumes on the redraft.
+- **One genuinely open question, deliberately NOT decided here, per main's own explicit
+  instruction not to silently guess on something this user-facing:** searched for an existing
+  quantity-bearing or partial-progress single-row precedent first (grepped `script.js` for
+  `quantity`/`qty`/`stepper`/`counter`, BACKLOG.md for the same plus `badge`/`partial pack`) —
+  zero hits; the only prior "badge" discussion anywhere is this exact quantity-badge-vs-rows fork
+  being reopened right now (never built), and the file's one other "badge" reference is the
+  unrelated source-provenance badge on S18's row. **No precedent exists anywhere in this app to
+  build against — this is a genuinely new design decision.** Two live readings: **(A)** the row's
+  existing boolean `isChecked` stays exactly as-is, meaning "all N packed" — zero new mechanics.
+  **(B)** the boolean is replaced by a 0..N partial-pack count with its own new UI (a stepper),
+  its own persisted shape, a redefinition of S6/S7's "fully checked" test, and a shrink-clamping
+  rule — a materially new feature. The superseded AC's own original reason for choosing N-rows over
+  a badge was explicitly to preserve partial-progress tracking; the PO's complaint is about display
+  clutter, which doesn't by itself settle whether they still want that tracking preserved via (B) or
+  are fine losing it via (A). Recommendation offered, not adopted unilaterally: (A) is simpler and
+  matches the literal wording of the complaint (a label, not a counter widget) — flagged to main to
+  put to the PO directly, logged as a new Blocking entry in QUESTIONS.md.
+- **Status:** BACKLOG.md's S15 row and Priority Queue entry reverted from `Done` to `In Progress`.
+  Developer's sanity check requested on everything settled above (the single-row id/label model,
+  the no-new-ambiguity finding for ignore/delete/restore/purge, the cross-story restatement, the
+  `script.js` simplification) plus Developer's read on implementation cost/risk for options (A) vs
+  (B), to help inform main's question to the PO — not a decision Developer makes unilaterally.
+  Implementation is explicitly on hold for the checked-state mechanic specifically until that
+  answer lands; everything else can proceed once Developer's sanity check clears.
+- **Checked-state semantics resolved same day, 2026-09-02 (PO, relayed by main):** all-or-nothing
+  (option A) — no partial-pack counter, the existing boolean `isChecked` stays completely
+  unchanged, matching Scrum Master's own recommendation above. Folded into BACKLOG.md's S15 row
+  and QUESTIONS.md's Blocking entry (flipped to Answered) directly. Developer's sanity check
+  (already in progress, was pricing out both options in parallel) proceeds on this basis with
+  nothing left pending a PO answer — drops the partial-pack-counter costing.
+- **Carryover, current:** Developer's sanity check, then Tester's testability check (full
+  rewrite, the prior 25/26-TC drafts are superseded), then implementation — same pipeline as any
+  other story, no step skipped, just resuming mid-flight on a story that had already reached
+  `Done` once. The TC28.17/TC28.18 stale-N/A-marker question is unaffected by this reopen and
+  still resolved on its own, separate track (see the note below).
+
+- **TC28.17/TC28.18 ruling (2026-09-02, Scrum Master):** Tester flagged these as still hardcoded
+  N/A "pending S23" in `vacking-tests-tester-s28-s29-formal.js`/`test-plans/S28-delete-whole-list.md`,
+  even though S23 shipped earlier the same session — the identical shape of staleness already
+  fixed for S25's TC25.20. Confirmed directly against `script.js`, not assumed: both TCs test
+  real, already-implemented AC clauses that are now fully exercisable — `isEverythingVisible()`/
+  `setAllListsVisible()` both explicitly skip list-deleted lists (TC28.17), and `restoreAll()`
+  only ever touches item-level `packing-deleted-items-v1` entries, never `packing-deleted-lists-v1`
+  or `restoreList()` (TC28.18). **Ruling: make both executable and run them — no real reason
+  remains for either to stay N/A.** Full ruling and exact TC rewrites directed to Tester logged
+  directly in BACKLOG.md's S28 row (new technical note). Does not reopen S28's `Done` status
+  either way. This is unaffected by S15's stop-the-line reopen above — a separate, independent
+  finding from the same formal-pass run.
+
+## Sprint 16 — 2026-09-02 (CLOSED 2026-09-02 — S22 `Done`)
+
+- **Goal:** S22 — group the "Show/hide lists" picker by category. Last item in the priority
+  queue; PO gave an explicit go-ahead (relayed by main) to scope it properly now rather than
+  leave it a backlog candidate, same rigor as every other story despite being explicitly
+  optional/lowest-priority.
+- **Committed stories (proposed):** S22 (see BACKLOG.md for full AC). Genuinely more relevant
+  now than when floated 2026-08-26 — the picker has grown from a flat 11-checkbox layout to 11
+  static lists plus any number of custom ones (S24), with every row now also carrying a
+  universal "Delete" button (S28) and custom rows additionally carrying "Rename" (S25).
+- **Planning status:** AC drafted directly by scrum-master. Four categories using the PO's own
+  original suggested wording (Trip essentials, Activities, Weather) plus a 4th, "Custom lists,"
+  the PO's original 3-group suggestion couldn't have anticipated since custom lists didn't exist
+  yet — appended last, same "new stuff goes last" precedent as everywhere else, flagged for
+  override. Categorization mechanism: a new `category` field on the 11 hardcoded static `LISTS`
+  entries only; weather-triggered/custom lists derive their category from their existing
+  `weatherTriggered`/`custom` flags instead of a duplicate field. Structural change confined to
+  `buildListPickerOptions()` (the orchestrator) — `buildListPickerOption()` (the per-row builder
+  S24 already extracted) is untouched, one heading+`<ul>` pair built per non-empty category
+  instead of one flat `<ul>`. **Required, easy to miss:** the "Custom lists" group must hide
+  entirely (no heading, no empty `<ul>`) whenever zero custom lists exist — the common case, a
+  fresh install or right after Factory Reset — and build lazily the moment the first one is
+  created, same "build lazily when the first relevant thing exists" pattern already used for
+  Ignored/Deleted panel auto-expand. Six regression guarantees stated explicitly in the AC itself
+  (S23's global bulk button unaffected; the two list-id-keyed maps indifferent to which `<ul>` a
+  row lives in; S24's create-list-form position unchanged in spirit; every non-Custom category
+  permanently non-empty by construction so this rule only ever applies to Custom; Factory Reset
+  needs zero new logic, its existing reload already rebuilds the picker fresh; no new
+  collapse/disclosure layer invented, since nobody asked for collapsible categories). Developer
+  sanity check requested now: confirm `buildListPickerOptions()` is the single call site needing
+  this restructure, confirm the lazy-build-on-first-creation logic composes cleanly with S24's
+  existing creation handler without duplicating registration logic.
+- **Developer's sanity check, 2026-09-02 — both confirmed against current `script.js`, one real
+  implementation shape required:** (a) `buildListPickerOptions()` confirmed as the single call
+  site building the picker's `<ul>` structure (called exactly once, from `buildToolsPanel()`);
+  `buildListPickerOption()` itself is called from exactly two places (the initial build, and
+  `buildCreateListForm`'s submit handler) — no competing structure-builder exists. (b) Confirmed
+  it composes cleanly with exactly one new small helper, no duplicated registration logic:
+  `buildListPickerOptions()` must return a container of `<h3>`+`<ul>` pairs instead of one flat
+  `<ul>`; a new `getOrCreateCustomListsGroupUl(container)` helper finds-or-builds the "Custom
+  lists" group on demand — `buildListPickerOption`'s own internals (checkbox/Rename/Delete
+  wiring, both id-keyed maps) stay completely untouched. Implementation-detail note: each
+  category's `<ul>` should keep the existing `.list-picker-options` class so existing CSS applies
+  with no new rules. No blockers. All folded into BACKLOG.md's S22 row.
+- **Tester's testability check, 2026-09-02:** drafted `test-plans/S22-picker-grouping.md` (18 TCs)
+  fresh; independently re-confirmed both of Developer's sanity-check call-site counts directly
+  against `script.js` rather than taking them on faith. No AC-level ambiguity found — one real
+  "easy to get wrong" distinction caught and folded in directly (a dedicated **TC22.11**): the
+  "Custom lists" group must stay in the DOM once built even if its only member is currently
+  list-deleted (S28) — absent only when zero were *ever* created, a genuinely different case a
+  naive "hide when currently empty" implementation would collapse incorrectly. Also flags,
+  non-blocking: this restructuring nests the picker's `<ul>` one level deeper, breaking exactly
+  one existing direct-children DOM-scan assertion in Tester's own S23 formal-pass script (every
+  class-based selector across S23/S24/S25/S28's scripts stays unaffected) — noted for whoever
+  runs S22's formal pass, not an AC change.
+- **Outcome:** **AC and test plan both fully locked, 2026-09-02** — ready for Developer to
+  implement, right behind S15.
+- **Implementation, 2026-09-02 (Developer):** `category` field added to the 8 static/activity
+  `LISTS` entries; `listCategory(list)` derives `'custom'`/`'weather'` from existing flags for the
+  other two. `buildListPickerOptions()` rewritten to return a `.list-picker-groups` container of
+  `<h3>`+`<ul class="list-picker-options">` pairs (the 3 permanent categories built
+  unconditionally; "Custom lists" via the new `getOrCreateCustomListsGroupUl()` helper, reused
+  verbatim by `buildCreateListForm`'s own create-list handler) instead of one flat `<ul>`.
+  `buildListPickerOption` itself genuinely untouched, exactly as required.
+- **Self-verification:** new dedicated script `c:\tmp\pw-test\vacking-tests-s22.js` -
+  **18/18 PASS.**
+- **Fallout found beyond this row's own anticipated staleness, flagged not silently patched:** the
+  already-named TC23.1 staleness (Tester's S23 formal script) is confirmed real; the SAME
+  direct-children-scan pattern also breaks TC24.1 in a script the AC's own heads-up didn't name -
+  Tester's combined `vacking-tests-tester-s24-s26-s27-formal.js`. Fixed in Developer's own affected
+  script (`vacking-tests-s23.js`, re-verified 19/19); both Tester-authored scripts left untouched
+  for Tester's own formal pass, per the established S1-CR/S17-relocation precedent. Regression
+  otherwise clean: `vacking-tests-s13.js` 12/12, `vacking-tests-s16-formal.js` 19/19,
+  `vacking-tests-s15.js` 25/25, `vacking-tests-s25.js` 21/21, `vacking-tests-s28-s29.js` 31/31
+  (3 N/A).
+- **Carryover (superseded below):** Tester's formal pass is next, needing to fix two scripts
+  (TC23.1, TC24.1) in addition to executing S22's own 18 TCs. BACKLOG.md's S22 row and Priority
+  Queue entry updated to `In Review`.
+- **Tester's formal pass, 2026-09-02:** independent script `c:\tmp\pw-test\vacking-tests-tester-s22-formal.js`
+  (selectors/behavior re-derived directly from `script.js`), fixing both flagged stale scripts
+  (TC23.1, TC24.1) before running. Independently re-confirms both testability-review-flagged items
+  (category-derivation-from-flags; TC22.11's "never created" vs. "currently all hidden"
+  distinction) rather than taking Developer's self-verification on trust. **Result: 18/18 PASS,
+  zero defects.** Also caught and closed a real regression-baseline citation gap, not silently
+  patched: `vacking-tests-tester-s25-formal.js` (S25's own canonical formal-pass script) had
+  silently dropped off the canonical-suite citation list after S25 closed — re-ran it directly
+  (still clean, 22/22) and restored it as the 12th canonical suite. Full regression baseline
+  independently re-run: **261/261 across all 12 pre-existing canonical suites**, combined with
+  this story's own 18/18 for a grand session total of **279/279 executable, zero failures, zero
+  collateral regression.** Full Results table with raw output in `test-plans/S22-picker-grouping.md`.
+- **Outcome:** **CLOSED.** S22 formally passes 18/18, zero defects, full 279/279 combined
+  regression clean (261/261 pre-existing + this story's own 18/18). BACKLOG.md's S22 row and
+  Priority Queue entry flipped to `Done`. This closes out everything currently in the priority
+  queue except S15, which reopened the same day on a stop-the-line PO change request after
+  briefly reaching `Done` — see sprint 15's entry above for full detail.
+- **Carryover:** None into sprint 16's own scope.
 
 ## Priority Queue (PO-confirmed, 2026-08-26; S28/S29 inserted 2026-08-31 — see BACKLOG.md for the authoritative current order)
 
@@ -1166,24 +1786,37 @@ PO confirmed a firm priority order across everything currently queued or parked.
 and reasoning in BACKLOG.md's "Priority Queue" section (near the top of that file) — this entry
 is the SPRINT_LOG-side cross-reference, not a duplicate.
 
-1. S26 + S27 (sprint 12) — **implemented and self-verified, 2026-08-31**, `In Review`, awaiting
-   Tester's formal pass (testability check itself was already done pre-restart, confirmed by
-   scrum-master's restart-verification note above).
-2. S24 (sprint 11) — **implemented and self-verified alongside S26/S27, 2026-08-31**, `In
-   Review`, awaiting Tester's formal pass, same as S26/S27.
-3. S28 + S29 (sprint 13, NEW 2026-08-31) — delete-a-whole-list + purge-from-Deleted-panel; AC
-   drafted, not yet sanity-checked/testability-checked. Inserted here (after S24, before S25) at
-   scrum-master's discretion per main's steer to sequence soon given both extend S18-S20/S24
-   mechanics directly — see sprint 13 above for full reasoning and BACKLOG.md for full AC.
-4. S25 — behind S24/S28/S29, elevated from parked candidate to a confirmed queue position;
-   **narrowed 2026-08-31** — S28's generic list-delete supersedes this story's "delete" half, so
-   S25 is rename-only going forward; still needs its own full AC/sanity-check/testability-check
-   pass before it can lock.
-5. S23 (sprint 10) — moved behind S24/S25 from its original "right after S16" sequencing;
-   developer sanity-check confirmation still outstanding regardless (see sprint 10 above).
-6. S15 — PO flagged directly as long-neglected, worth attention; needs a fresh planning round,
-   parked since sprint 4's split-out.
-7. S22 — explicitly optional, last, no AC drafted yet.
+1. S26 + S27 (sprint 12) — **Done.** Tester's formal pass: S27 8/8+1 PASS. S26 initially 18/19
+   (TC26.12 defect, removal-prompt re-arming) — Developer fixed it, Tester independently
+   re-verified (own diagnostic + full 41-TC suite) 2026-09-02, both now `Done`.
+2. S24 (sprint 11) — **Done.** Tester's formal pass, 2026-09-02: 13/13 executable PASS (TC24.13
+   correctly N/A — its S23 prerequisite wasn't implemented yet at the time).
+3. S28 + S29 (sprint 13) — **Done, 2026-09-02.** AC locked (developer's 4 findings + tester's
+   22+12 TCs + an escalated 5th AC item on S28), implemented + self-verified, then Tester's
+   independent formal pass: 31/31 + 11/11 executable PASS, 3 correctly N/A pending S23 (now moot —
+   see item 5), zero defects, 162/162 regression clean. One AC-internal contradiction Developer's
+   implementation caught got corrected directly in BACKLOG.md's S28 row.
+4. S25 — rename a custom list. **narrowed 2026-08-31** (S28's generic list-delete covers the
+   "delete" half now, rename-only going forward). **Done, 2026-09-02.** Formally passes 22/22
+   including a new TC25.21 covering a real blur-vs-click race Developer caught and fixed, 213/213
+   regression clean.
+5. S23 (sprint 10) — **Done, 2026-09-02.** Implemented ahead of S25 in execution order only (main's
+   call, no dependency between the two, doesn't change the PO's underlying value-priority);
+   formally passes 20/20 including a new TC23.20 covering S29's later purge-exclusion narrowing,
+   193/193 regression clean.
+6. S15 (sprint 15, NEW 2026-09-02) — trip-length auto-quantity. Implemented, formally passed
+   (26/26, 239/239 regression), briefly flipped `Done` — then **REOPENED same day, 2026-09-02**:
+   stop-the-line PO change request on the live app rejects the shipped N-individual-rows display
+   model in favor of one row per item with a "(N)" quantity label. Redraft done directly in
+   BACKLOG.md's S15 row; the one open sub-question (checked-state semantics) was flagged to main
+   for the PO rather than guessed at, and resolved the same day — all-or-nothing, no partial-pack
+   counter. **Developer's sanity check on the full redraft landed clean the same day, no blockers**
+   — folded into BACKLOG.md's S15 row. Status `In Progress`, ready for Tester's testability check
+   next. See sprint 15's entry above for full detail.
+7. S22 (sprint 16, NEW 2026-09-02) — explicitly optional, last. **Done, 2026-09-02.** Formally
+   passes 18/18, zero defects, 279/279 combined regression clean (also closed a real
+   regression-citation gap: S25's own canonical formal-pass script had silently dropped off the
+   count, now restored).
 
 **Sprint numbers reflect scoping chronology, not build order** — do not infer priority from
 ascending sprint number alone anymore; this queue is authoritative. S28/S29's insertion reorders
