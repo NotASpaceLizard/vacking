@@ -1090,25 +1090,93 @@ Template only. One entry per half-day sprint.
 - **Carryover:** Tester's formal S26/S27 pass is the one remaining item before sprint 12 closes.
   Developer moving on to S24 next, per Scrum Master's locked implementation order.
 
-## Priority Queue (PO-confirmed, 2026-08-26)
+## Sprint 13 — 2026-08-31 (DRAFT — AC drafted directly, developer sanity check + tester testability check both requested, not yet locked)
+
+- **Goal:** Two new PO requirements relayed by main, both extending S18-S20/S24's existing
+  delete/restore mechanics rather than introducing a new concept: (1) delete an entire list (any
+  list, not just custom ones) with a way to restore it whole; (2) permanently remove ("purge") a
+  single item from the Deleted Items panel once it's gotten too full to scan comfortably.
+- **Committed stories (proposed):** S28 and S29 (see BACKLOG.md for full AC on both — drafted at
+  the same rigor as every prior batch). **S28:** new `packing-deleted-lists-v1` key marks a whole
+  list deleted; every PO/permanent item in it gets individually deleted via S18's existing
+  mechanism, every temp item in it gets spliced outright (same as S18's existing temp-delete path,
+  just list-wide); the list's own section and picker checkbox hide in place. Row-hidden state
+  gains a third OR-clause (`isIgnored OR isDeleted OR isListDeleted`). Restoring a list restores
+  only the items *that specific list-delete action* swept in — not items already independently
+  deleted beforehand — via a new `packing-list-delete-swept-items-v1` snapshot taken at delete
+  time; this reading was flagged as the one real ambiguity in main's own ask and decided directly
+  (favoring "restore returns to exactly prior state," this app's established guarantee, over a
+  blanket-restore-everything reading) rather than left silently assumed — flagged for override.
+  UI: a "Delete" button per list in the "Show/hide lists" sub-section (alongside S24's existing
+  create-list control); "Restore list" lives on each list's existing grouping heading in the
+  Deleted Items panel. Cross-story consequences resolved directly, no PO escalation: S23's picker
+  bulk control excludes deleted lists; deleting a weather list also registers `'dismissed'`
+  provenance (S26); S23's "Restore all" and S20's "Restore original items" are both deliberately
+  NOT extended to also restore whole lists (avoids scope creep, no bug — an un-deleted item inside
+  a still-deleted list just stays display-suppressed, same as an ignored item inside a hidden list
+  today); Factory Reset gets a small addendum clearing the two new keys. **S29:** new
+  `packing-purged-items-v1` flag (parallel shape to `packing-deleted-items-v1`) hides an item from
+  the Deleted Items panel without touching its underlying deleted-state or (for permanent items)
+  its `packing-permanent-items-v1` entry — keeps the PO's own verbatim confirmation text ("This
+  will permanently delete the item. This can only be undone using one of the reset options
+  below.") literally true via Factory Reset, rather than inventing a first-ever real-erasure path.
+  "Restore original items" (S20) also clears the purge flag for po-sourced items, per the same
+  literal-truth reasoning, extended to the lighter reset option too — decided directly, flagged
+  for override. S23's "Restore all" scope narrows to exclude purged items, matching its own
+  original "match what's actually visible in the panel" framing. Deliberately no bulk "Purge all"
+  — not requested, ships the literal ask only, same precedent as S17→S22/S24→S25.
+- **Planning status:** AC drafted directly by scrum-master, both stories flagged for Developer's
+  sanity check per main's own explicit ask — not a courtesy flag, main specifically asked for real
+  validation on: S28's individually-deleted-vs-swept-by-list-delete distinction and whether the
+  new three-clause row-hidden OR-condition composes cleanly with every existing read site (S6/S7
+  label computation, S11/S19 panel filters, S23's bulk actions); S29's purge-flag architecture
+  (does it actually keep the confirmation text true the way reasoned, any gap main's own framing
+  missed) and the temp-item-unreachability claim (confirm directly against the actual render code
+  that a temp item genuinely cannot appear in the Deleted Items panel, not just conventionally).
+  Tester testability check requested now too, same timing as every prior batch — no active
+  formal-test run currently in flight to avoid disturbing (Tester's next formal work is S26/S27's
+  pass, unrelated files).
+- **Sequencing (scrum-master's discretion, per main's explicit steer "soon rather than behind
+  S15/S22"):** slotted into the priority queue right after S24 and right before S25 — after S24
+  specifically because S28's "any list including custom" scope needs real custom-list mechanics
+  to sanity-check/test against (S24 reached `In Review` same day this was scoped); before S25
+  because S28 supersedes the "delete" half of S25's original scope, narrowing S25 to rename-only
+  before S25 gets its own AC pass, rather than after. Does not reorder S23/S15/S22's relative
+  positions to each other or to S25 — those follow the PO's original 2026-08-26 firm order
+  unchanged. See BACKLOG.md's Priority Queue section for the full updated queue.
+- **Outcome:** Not yet locked — awaiting developer sanity check + tester testability check.
+- **Carryover:** N/A — sprint not yet started; implementation doesn't begin until this round
+  completes, same discipline as every prior new story.
+
+## Priority Queue (PO-confirmed, 2026-08-26; S28/S29 inserted 2026-08-31 — see BACKLOG.md for the authoritative current order)
 
 PO confirmed a firm priority order across everything currently queued or parked. Full detail
 and reasoning in BACKLOG.md's "Priority Queue" section (near the top of that file) — this entry
 is the SPRINT_LOG-side cross-reference, not a duplicate.
 
-1. S26 + S27 (sprint 12) — in progress, awaiting Tester's testability check.
-2. S24 (sprint 11) — **LOCKED**, ready to implement next.
-3. S25 — behind S24, elevated from parked candidate to a confirmed queue position; still needs
-   its own full AC/sanity-check/testability-check pass before it can lock.
-4. S23 (sprint 10) — moved behind S24/S25 from its original "right after S16" sequencing;
+1. S26 + S27 (sprint 12) — **implemented and self-verified, 2026-08-31**, `In Review`, awaiting
+   Tester's formal pass (testability check itself was already done pre-restart, confirmed by
+   scrum-master's restart-verification note above).
+2. S24 (sprint 11) — **implemented and self-verified alongside S26/S27, 2026-08-31**, `In
+   Review`, awaiting Tester's formal pass, same as S26/S27.
+3. S28 + S29 (sprint 13, NEW 2026-08-31) — delete-a-whole-list + purge-from-Deleted-panel; AC
+   drafted, not yet sanity-checked/testability-checked. Inserted here (after S24, before S25) at
+   scrum-master's discretion per main's steer to sequence soon given both extend S18-S20/S24
+   mechanics directly — see sprint 13 above for full reasoning and BACKLOG.md for full AC.
+4. S25 — behind S24/S28/S29, elevated from parked candidate to a confirmed queue position;
+   **narrowed 2026-08-31** — S28's generic list-delete supersedes this story's "delete" half, so
+   S25 is rename-only going forward; still needs its own full AC/sanity-check/testability-check
+   pass before it can lock.
+5. S23 (sprint 10) — moved behind S24/S25 from its original "right after S16" sequencing;
    developer sanity-check confirmation still outstanding regardless (see sprint 10 above).
-5. S15 — PO flagged directly as long-neglected, worth attention; needs a fresh planning round,
+6. S15 — PO flagged directly as long-neglected, worth attention; needs a fresh planning round,
    parked since sprint 4's split-out.
-6. S22 — explicitly optional, last, no AC drafted yet.
+7. S22 — explicitly optional, last, no AC drafted yet.
 
 **Sprint numbers reflect scoping chronology, not build order** — do not infer priority from
-ascending sprint number anymore; this queue is authoritative. Developer's implementation
-sequencing follows this order once S26/S27 clear their remaining check.
+ascending sprint number alone anymore; this queue is authoritative. S28/S29's insertion reorders
+only where the two new stories sit — S23/S15/S22's relative order to each other and to S25 is
+unchanged from the PO's original 2026-08-26 firm order.
 
 ## Resume Notes — 2026-08-24, end of day
 
