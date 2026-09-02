@@ -1144,9 +1144,21 @@ Template only. One entry per half-day sprint.
   before S25 gets its own AC pass, rather than after. Does not reorder S23/S15/S22's relative
   positions to each other or to S25 — those follow the PO's original 2026-08-26 firm order
   unchanged. See BACKLOG.md's Priority Queue section for the full updated queue.
-- **Outcome:** Not yet locked — awaiting developer sanity check + tester testability check.
-- **Carryover:** N/A — sprint not yet started; implementation doesn't begin until this round
-  completes, same discipline as every prior new story.
+- **Breakdown confirmed by main, 2026-08-31:** reviewed both narrow decisions specifically —
+  S28's narrow-restore reading (only what the list-delete itself swept back, not items already
+  independently deleted beforehand) ratified as correct, not just consistent, since the blanket
+  reading would resurrect a deliberate independent choice and break this app's standing "restore
+  returns to exactly prior state" guarantee; S29's extension of "Restore original items" to also
+  clear the purge flag ratified as a good refinement, making the confirmation text's plural
+  "one of the reset options below" honestly true via the lighter option too. Everything else
+  (sequencing, S25's narrowing, S28's five cross-story resolutions, S29's S23-exclusion) confirmed
+  sound as scoped, no further overrides. Go-ahead to implement is gated on Developer's sanity
+  check landing, not any additional review round.
+- **Outcome:** AC fully reviewed and ratified by main; awaiting developer sanity check (requested,
+  running in parallel with Tester's S26/S27/S24 formal pass) + tester testability check before
+  this sprint locks and implementation starts.
+- **Carryover:** N/A — sprint not yet started; implementation doesn't begin until the sanity
+  check lands, same discipline as every prior new story.
 
 ## Priority Queue (PO-confirmed, 2026-08-26; S28/S29 inserted 2026-08-31 — see BACKLOG.md for the authoritative current order)
 
