@@ -1,14 +1,20 @@
 # Test Plan — S24: Create a custom packing list from within the app
 
-**STATUS: AC clarification resolved (main, 2026-08-26) — test cases now fully
-specified; still pending developer sanity check + implementation, no build
-exists to execute against yet.** Sprint 11. Requested with the same rigor as
-prior batches — "the single biggest structural change since S1's original
-rendering," per the story's own framing (list *membership* becomes dynamic,
-not just item content within an already-known list). One open question this
-review surfaced was resolved directly by main the same day (implementation/
-UX-detail authority, no PO escalation) — see "Resolved by main's direct
-decision" below and QUESTIONS.md.
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-02, 14/14 executable PASS, 0 N/A.** Sprint 11. **Doc-sync
+correction, 2026-09-03 (Tester, QA finding R9):** this STATUS line was
+frozen at "pending developer sanity check + implementation, no build exists
+to execute against yet" despite the Results table below showing a fully
+executed, passing run and BACKLOG.md already showing this story `Done` —
+same shape of bug as S21's own already-fixed case. Corrected here to match
+the real state, not just cosmetically — see Results for the actual
+evidence. Requested with the same rigor as prior batches — "the single
+biggest structural change since S1's original rendering," per the story's
+own framing (list *membership* becomes dynamic, not just item content
+within an already-known list). One open question this review surfaced was
+resolved directly by main the same day (implementation/UX-detail authority,
+no PO escalation) — see "Resolved by main's direct decision" below and
+QUESTIONS.md.
 
 **Story:** As a user, I want to create a new custom packing list from within
 the app, so that I can track items for a trip type the PO's fixed lists
@@ -138,13 +144,29 @@ on-disk `script.js` before writing assertions.**
 | TC24.10 | No `window.confirm()` on creation | same | 0 dialog events | 0 dialogs fired | PASS |
 | TC24.11 | Factory Reset clears `packing-custom-lists-v1`, removes the list via the existing reload, no new teardown code needed | same | key cleared, section gone after reload | `packing-custom-lists-v1` = `null`; 0 matching sections after Factory Reset's reload | PASS |
 | TC24.12 | "Restore original items" never touches custom-list content | same | custom-list item stays deleted (source is never `'po'`) | 0 items restored/reappeared in the custom list after running "Restore original items" (item was a spliced-out temp delete, never `'po'`-sourced) | PASS |
-| TC24.13 | Regression: S23's picker-wide bulk control includes a list created after Tools first rendered | same | — | **N/A — not executable.** S23 (bulk "Select all"/"Deselect all" for the lists picker) is confirmed not yet implemented (grepped `script.js`: no bulk-control code exists in "Show/hide lists"), consistent with BACKLOG.md's priority queue placing S23 behind S24/S25/S28/S29. Not a defect — this TC's own dependency simply hasn't arrived yet; re-run once S23 ships. | N/A |
+| TC24.13 `[flipped from N/A, 2026-09-03 — QA finding R11, same shape as TC28.17/18/TC29.7]` | Regression: S23's picker-wide bulk control includes a list created after Tools first rendered | same | The new list's checkbox included in both the click's effect and the label computation | confirmed: label correctly excluded it while unchecked ("Select all"), click's actual effect checked it AND added it to `packing-visible-lists-v1`, label then read "Deselect all" | PASS |
 | TC24.14 | No console/pageerror during list creation (incl. collision + empty-name attempts) | same | none | 0 console errors, 0 page errors across several creates + a collision attempt + an empty-name attempt | PASS |
 
-**Overall verdict: 13/13 executable test cases PASS, zero defects.** TC24.13
-is correctly marked N/A rather than failed — its own prerequisite (S23) does
-not exist in the codebase yet, confirmed directly rather than assumed;
-nothing about S24 itself is implicated. Both scrutiny items flagged during
+**Addendum, 2026-09-03 (does not reopen this story's `Done` status):**
+TC24.13 was originally drafted `[N/A pending S23]`. S23 shipped and is
+`Done` (same session it was drafted). This is a fourth instance of the
+"stale N/A pending S23" pattern — the same one Scrum Master's ruling
+resolved for TC28.17/TC28.18/TC29.7 — but TC24.13 itself was never named in
+that ruling; it was only ever cited *as the precedent* for how to treat the
+other three ("same handling as TC24.13"), and nobody closed the loop on the
+original. Caught by QA's sweep (finding R11), fixed the same way: rewritten
+and run against the existing formal-pass script (a small addendum, not a
+full rewrite). Confirmed directly against `isEverythingVisible()`/
+`setAllListsVisible()` (both iterate `LISTS` fresh on every call) and
+`visibilityCheckboxesByListId` (populated live at row-creation time, not
+snapshotted once at Tools-build time) before writing the real assertion.
+**PASS** — a custom list created after Tools first rendered, then
+unchecked, was correctly excluded from the bulk label while unchecked, then
+correctly included in both the click's real effect and the resulting label
+once clicked.
+
+**Overall verdict: 14/14 executable test cases PASS, zero defects, 0 N/A
+remaining.** Both scrutiny items flagged during
 the testability review (TC24.5's registration-ordering, TC24.6's
 append-at-the-end ordering) are now independently confirmed correct, not
 just claimed by Developer's self-verification. Two test-script bugs were
@@ -180,15 +202,33 @@ those test plans for the rest):
 [PASS] TC24.10 - dialogs fired=0
 [PASS] TC24.11 - custom-lists-key=null sectionPresent=0
 [PASS] TC24.12 - items remaining in custom list after Restore original items=0 (temp item was spliced by Delete, never restorable — Restore original items only touches source==='po')
-[N/A ] TC24.13 - S23 (bulk Select-all/Deselect-all for the lists picker) is not implemented yet — confirmed via grep of script.js (no bulk-control code exists in "Show/hide lists"), consistent with BACKLOG.md's priority queue placing S23 behind S24/S25/S28/S29. Not executable, not a defect. speculativeSelectorFound=false
+[PASS] TC24.13 - new custom list unchecked right after creation, label correctly read "Select all" (accounts for it, not a stale snapshot); after clicking the bulk button, its checkbox is checked=true and "post-render-trip" is in packing-visible-lists-v1=true; label now reads "Deselect all" - confirms visibilityCheckboxesByListId/LISTS are both consulted live at click time
 [PASS] TC24.14 - consoleErrors=[] pageErrors=[]
+
+===== TOTAL (post-addendum, 2026-09-03): 42/42 PASS (0 N/A) =====
 ```
 
 **Regression-citation convention, designated 2026-09-02 (Tester, resolving a
 149-vs-160 regression-count discrepancy investigation — see TEAM_LOG.md):**
-`vacking-tests-tester-s24-s26-s27-formal.js` (this file's own script, 41
-TCs) is the canonical regression-baseline citation for S24 going forward —
-supersedes Developer's own self-verification script (`vacking-tests-s24.js`,
-13/13) as the citation of record in future "full regression re-run"
-summaries, same convention now applied to S16/S26/S27. Developer's script
-remains valid to run for a fast self-check, just isn't the one to cite.
+`vacking-tests-tester-s24-s26-s27-formal.js` (this file's own script) is the
+canonical regression-baseline citation for S24 going forward — supersedes
+Developer's own self-verification script (`vacking-tests-s24.js`, 13/13) as
+the citation of record in future "full regression re-run" summaries, same
+convention now applied to S16/S26/S27. Developer's script remains valid to
+run for a fast self-check, just isn't the one to cite.
+
+**Arithmetic-error correction, 2026-09-03 (QA finding R10):** this script's
+own count was mislabeled "41/41 (1 N/A)" in every downstream citation
+(S23/S25/S28/S29's regression-baseline files, SPRINT_LOG.md x3, TEAM_LOG.md)
+from 2026-09-02 through this correction — self-contradictory on its face
+(41 total minus 1 N/A leaves at most 40 possible passes), and the sums
+those same files actually computed all silently used 40, not 41, meaning
+the label and the arithmetic never agreed with each other even before this
+was caught. Now moot for the script's *current* state — TC24.13 was fixed
+the same day this was caught (see the addendum above), so the script's real
+total is now genuinely **42/42 (0 N/A)**, not 40 or 41. Historical
+citations dated 2026-09-02 (before TC24.13's fix) have been corrected to
+read "40/40 (1 N/A)" — the number that was actually true and actually
+summed at that time — rather than silently rewritten to the post-fix 42, to
+avoid implying the fix existed a day before it did. Any *new* citation of
+this script going forward should read 42/42 (0 N/A).

@@ -32,6 +32,18 @@ header {
   margin-bottom: 1rem;
 }
 
+/* S37: without this, a flex item's default `min-width: auto` lets its own
+   content's intrinsic minimum width (Tools' rendered content, ~321-329px)
+   override any attempt to shrink `.tools-panel` to fit a narrower `header`
+   - the actual cause of the page-wide horizontal overflow on every phone
+   width tested (QA's Sweep 2, MV-1). `header > *` (not just `.tools-panel`
+   specifically) so any future header child inherits the same shrink
+   ability for free. Verified live: eliminates all measured overflow at
+   320-390px, confirmed a no-op at 600px+ where nothing needed to shrink. */
+header > * {
+  min-width: 0;
+}
+
 header h1 {
   font-size: 1.5rem;
   margin: 0;
@@ -141,10 +153,20 @@ header .tools-panel {
    li-is-a-flex-row / label-is-flex:1 pattern already used by .items li -
    the row's own layout is now consistent with every other checkbox+button
    row in this app. */
+/* S39: rename-edit-mode is this row's most crowded state (checkbox/label +
+   text input + Save + Cancel, potentially Delete too) - without
+   `flex-wrap`, those siblings are forced onto one unwrapped line and the
+   text input (which has its own `flex: 1; min-width: 0`) gets crushed to a
+   near-unusable width once the outer container is also allowed to shrink
+   (S37). Wrapping onto a second line instead gives the input real,
+   typeable width. No-op at desktop widths where everything already fits on
+   one line today - `flex-wrap: wrap` only changes layout once a line
+   actually runs out of room. */
 .list-picker-options li {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .list-picker-options label {
@@ -158,6 +180,17 @@ header .tools-panel {
 }
 
 .list-picker-options li[hidden] {
+  display: none;
+}
+
+/* S39: `.list-picker-options label` sets `display: flex` above, which ties
+   the browser's own built-in `[hidden] { display: none }` rule at equal
+   specificity - without this override, `enterRenameEditMode()`'s own
+   `label.hidden = true` (script.js) never actually hides the checkbox/old-
+   name text during rename, even though the `hidden` attribute is correctly
+   set. Same class of fix as `.list-picker-options li[hidden]` above and
+   `.items li[hidden]` below - this one selector was simply missed. */
+.list-picker-options label[hidden] {
   display: none;
 }
 
@@ -225,9 +258,26 @@ button:hover {
   min-width: 0;
 }
 
-.items input[type="checkbox"] {
-  width: 1.1rem;
-  height: 1.1rem;
+/* S38: raised from 1.1rem (~17.6px, confirmed by live measurement to
+   render exactly as authored - no compression, just too small) to the
+   comfortable 44x44 HIG/WCAG-AAA target rather than only the 24x24 AA
+   floor, since 44 fits cleanly with zero layout regression on this app's
+   longest lists (Toiletries/Milly) even at the narrowest tested width.
+   Named together with `.list-picker-options input[type="checkbox"]`
+   (which had NO rule at all before this - it was rendering at the bare
+   ~13x13 browser default) so one rule fixes both real, independent gaps
+   at once - widening only this selector would leave the picker's
+   checkboxes untouched. `flex-shrink: 0` is required on the picker half
+   specifically: unlike `.items label`, `.list-picker-options label` sits
+   alongside Delete (and, for a custom list, Rename) as flex siblings, and
+   without an explicit flex-shrink the checkbox silently compresses back
+   below its own set size whenever that row is tight - confirmed live, a
+   custom-list row's checkbox measured as low as 13px at a 44px setting
+   without this. */
+.items input[type="checkbox"],
+.list-picker-options input[type="checkbox"] {
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
 }
 
@@ -280,6 +330,22 @@ button:hover {
   border-radius: 6px;
   background: var(--bg-page);
   color: var(--text);
+}
+
+/* S39: without a real min-width, this input's shared `flex: 1;
+   min-width: 0` above (correct for every other input using it) lets
+   `flex-wrap`'s own line-breaking algorithm treat it as needing zero extra
+   space - a flex-basis:0 item never forces a wrap on its own, so the
+   rename row's Save/Cancel buttons would happily share its line while the
+   input gets crushed nearly to nothing, `flex-wrap` alone notwithstanding.
+   10rem is the largest value confirmed safe by live measurement at every
+   tested narrow width (320/375/390px) without reintroducing page-level
+   overflow - 11rem was the first value observed to overflow at 320px, so
+   this stays with a real margin below that. Once wrapped onto its own
+   line, `flex: 1` still lets it grow well past this floor whenever more
+   room is actually available (207-218px measured at 375-390px). */
+.rename-list-input {
+  min-width: 10rem;
 }
 
 /* S15: "Trip length" sub-section - a single small number input. The

@@ -1,7 +1,9 @@
 # Test Plan — S10: Ignore an item
 
-**STATUS: FINALIZED — selectors confirmed against developer's self-verified
-build (2026-08-26); formal Playwright execution not yet run.** TC10.6's
+**STATUS: DONE — formally executed 2026-08-26, PASS (8/8 test cases), zero
+functional defects.** [Doc-sync correction, 2026-09-03, QA finding R9:
+frozen at "formal Playwright execution not yet run" despite a completed,
+passing Results table below — fixed to match the real state.] TC10.6's
 exclusion question is answered (cross-story requirement, in BACKLOG.md's S10
 AC); all other items resolved too.
 

@@ -1,7 +1,9 @@
 # Test Plan — S11: View ignored items
 
-**STATUS: FINALIZED — selectors confirmed against developer's self-verified
-build (2026-08-26); formal Playwright execution not yet run.** All open items
+**STATUS: DONE — formally executed 2026-08-26, PASS (6/6 test cases), zero
+defects.** [Doc-sync correction, 2026-09-03, QA finding R9: frozen at
+"formal Playwright execution not yet run" despite a completed, passing
+Results table below — fixed to match the real state.] All open items
 resolved.
 
 **Story:** As a user, I want to view all items I've ignored, so that I can

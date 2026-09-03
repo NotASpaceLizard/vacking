@@ -1,7 +1,10 @@
 # Test Plan — S7: Global select-all/deselect-all across displayed lists (dynamic single control)
 
-**STATUS: DRAFT, AC-level questions resolved — awaiting implementation.**
-Supersedes the original two-button version (that version's 8/8-pass evidence
+**STATUS: DONE — formally executed 2026-08-26, PASS (13/13 test cases), zero
+defects.** [Doc-sync correction, 2026-09-03, QA finding R9: frozen at
+"awaiting implementation" despite a completed, passing Results table below
+— same shape of bug as S21's, fixed to match the real state.] Supersedes the
+original two-button version (that version's 8/8-pass evidence
 stays on record in `SPRINT_LOG.md`'s sprint 2 entry, not reproduced here — the AC
 it tested no longer exists). Fresh testability pass, same rigor as an original
 story, per scrum-master's instruction. Two things got resolved since the draft:

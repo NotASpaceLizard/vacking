@@ -1,7 +1,10 @@
 # Test Plan — S27: Link to the real NWS forecast page
 
-**STATUS: DRAFT — testability review only, pending developer sanity check +
-implementation.** Sprint 12, alongside S26 but deliberately kept as its own
+**STATUS: DONE — Tester's independent formal pass complete, 8/8 PASS + 1
+self-authored edge case, zero defects (BACKLOG.md shows `Done`).** [Doc-sync
+correction, 2026-09-03, QA finding R9: frozen at "testability review only,
+pending developer sanity check + implementation" despite a completed,
+passing Results table below — fixed to match the real state.] Sprint 12, alongside S26 but deliberately kept as its own
 story (independently shippable, zero dependency on S26's toast/confirm
 work). Scoped small/low-weight per the AC itself — "same tier as S14's
 manifest/icon story" — so this review is intentionally lighter than S26's,

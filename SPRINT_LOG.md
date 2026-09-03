@@ -593,7 +593,7 @@ Template only. One entry per half-day sprint.
   for its own future sprint per the confirmed sequencing (this sprint was run ahead of it at
   main's confirmation). S16 (weather recommendations) stays parked pending PO list content.
 
-## Sprint 8 — 2026-08-26 (LOCKED IN)
+## Sprint 8 — 2026-08-26 (CLOSED 2026-08-26, status flip missed at the time — corrected 2026-09-03)
 
 - **Goal:** PO delivered a large content batch (relayed by main, "same rigor as S17/S18-20"
   instruction). Split into two sprints by risk flavor: this sprint is the low-risk content half —
@@ -658,11 +658,31 @@ Template only. One entry per half-day sprint.
   list-count assertion (8 total) is now additionally stale on top of the item-count delta, since
   S16's 3 weather lists have since been added to `LISTS` too — needs an update pass before its
   next real use, same handling as the other stale regression scripts noted above.
-- **Outcome:** Implemented and self-verified (16/16) with the "chap stick" follow-up now also
-  landed and verified — zero unexplained regression. Only Tester's formal pass remains before
-  this sprint can close.
-- **Carryover:** Tester's formal S1/S21 pass (against the final 30-item Toiletries count) is the
-  one remaining item before sprint 8 closes.
+- **Outcome (superseded below, kept for the historical record):** Implemented and self-verified
+  (16/16) with the "chap stick" follow-up now also landed and verified — zero unexplained
+  regression. Only Tester's formal pass remains before this sprint can close.
+- **Carryover (superseded below):** Tester's formal S1/S21 pass (against the final 30-item
+  Toiletries count) is the one remaining item before sprint 8 closes.
+
+- **Formal test execution, 2026-08-26 (genuinely happened at the time — this entry catches the
+  paper trail up, corrected 2026-09-03):** Tester executed the formal Playwright pass against
+  `test-plans/S1-render-fixed-lists.md`/`test-plans/S21-new-activity-lists.md`, written fresh
+  (`vacking-tests-s1cr-s21-formal.js`) against the actual on-disk S1(CR)+S21 content rather than
+  reused from Developer's self-verification script. **S1: 11/11 PASS. S21: 9/9 PASS. Zero
+  defects.** Full regression baseline re-run: 154/154 across 6 independently-updated scripts
+  (each fixed for the new 8-list/131-item content this sprint introduced), zero collateral
+  regression.
+- **Outcome:** **CLOSED.** S1(CR) and S21 formally pass 11/11 and 9/9, zero defects, full 154/154
+  regression clean. **Real housekeeping gap, caught 2026-09-03 by QA's first sweep (finding R8),
+  independently verified before acting on it:** BACKLOG.md's S1/S21 rows were never actually
+  flipped to `Done` at the time despite the pass being real and clean — both status columns sat
+  at `In Review` for roughly a week while this exact script kept getting cited as a clean
+  canonical regression suite in nearly every subsequent sprint. Flipped to `Done` now, evidence
+  cited directly in each row. Separately, `test-plans/S21-new-activity-lists.md` had its own
+  internal self-contradiction (STATUS line said "9/9 PASS" while the Results table below it still
+  read "Pending") — a distinct doc bug from the BACKLOG.md status-flip gap, already fixed by
+  Tester during the same QA sweep (re-ran the script fresh 2026-09-03, zero drift, still 9/9).
+- **Carryover:** None into sprint 8's own scope — closed out, just later than it should have been.
 
 ## Sprint 9 — 2026-08-26 (LOCKED IN)
 
@@ -1325,7 +1345,7 @@ Template only. One entry per half-day sprint.
   `vacking-tests.js` 25/25, `vacking-tests-s13.js` 12/12, `vacking-tests-s1cr-s21-formal.js`
   19/19, `vacking-tests-s16-formal.js` 19/19, `vacking-tests-s17.js` 14/14,
   `vacking-tests-s18-s20.js` 27/27, `vacking-tests-tc8.5-fix.js` 6/6,
-  `vacking-tests-tester-s24-s26-s27-formal.js` 41/41 (1 N/A) — zero collateral regression, zero
+  `vacking-tests-tester-s24-s26-s27-formal.js` 40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - see test-plans/S24-custom-lists.md's own reconciliation note; the underlying sums here already used 40, only the label text was wrong] — zero collateral regression, zero
   console/pageerror anywhere. BACKLOG.md's S28/S29 rows flipped to `In Review`.
 - **Tester's formal pass, 2026-09-02:** applied the TC28.6 correction to
   `test-plans/S28-delete-whole-list.md` before running — confirmed the actually-implemented sweep
@@ -1460,8 +1480,8 @@ Template only. One entry per half-day sprint.
   and S22 (still fully unscoped).
 - **Carryover:** None into sprint 14's own scope.
 
-## Sprint 15 — 2026-09-02 (REOPENED 2026-09-02 — stop-the-line PO change request on S15's display
-model; closure below superseded, kept for history)
+## Sprint 15 — 2026-09-02 (CLOSED 2026-09-03 — S15 `Done` on the redraft; original N-rows closure
+superseded 2026-09-02 by a stop-the-line PO change request, kept below for history)
 
 - **Goal:** S15 — trip-length auto-quantity. With S24/S26/S27/S28/S29/S23/S25 all `Done`, this and
   S22 are the only unscoped items left in the priority queue. Main's explicit call: start S15's
@@ -1580,7 +1600,7 @@ model; closure below superseded, kept for history)
   were fixed directly (now using `hoodie`/`shirts`/`sunglasses` in place of `socks`/`underwear`,
   re-verified clean: 19/19 and 31/31+3N/A respectively). Full regression baseline otherwise clean
   where unaffected: `vacking-tests-s13.js` 12/12, `vacking-tests-s16-formal.js` 19/19,
-  `vacking-tests-tester-s24-s26-s27-formal.js` 41/41 (1 N/A), `vacking-tests-s25.js` 21/21. This is
+  `vacking-tests-tester-s24-s26-s27-formal.js` 40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - see test-plans/S24-custom-lists.md's own reconciliation note; the underlying sums here already used 40, only the label text was wrong], `vacking-tests-s25.js` 21/21. This is
   *in addition to* the already-flagged Tools-sub-section-order staleness (S16/S19/S20's own
   assertions) noted in this row's planning section above - two independent staleness vectors from
   the same story, both expected, neither a defect.
@@ -1664,11 +1684,102 @@ model; closure below superseded, kept for history)
   and QUESTIONS.md's Blocking entry (flipped to Answered) directly. Developer's sanity check
   (already in progress, was pricing out both options in parallel) proceeds on this basis with
   nothing left pending a PO answer — drops the partial-pack-counter costing.
-- **Carryover, current:** Developer's sanity check, then Tester's testability check (full
-  rewrite, the prior 25/26-TC drafts are superseded), then implementation — same pipeline as any
-  other story, no step skipped, just resuming mid-flight on a story that had already reached
-  `Done` once. The TC28.17/TC28.18 stale-N/A-marker question is unaffected by this reopen and
-  still resolved on its own, separate track (see the note below).
+- **Developer's sanity check on the full redraft, 2026-09-02 — clean, no blockers, five points**
+  (single-row id/label model confirmed sound plus one required addition, `updateScalingLabels()`;
+  ignore/delete/restore/purge confirmed to need no new AC; the cross-story restatement holds and
+  is strengthened, the shrink/regrow risk category disappears outright; the S6/S7 4th-recompute
+  clause marked non-required, not dropped; the all-or-nothing decision costs nothing extra). Full
+  detail folded into BACKLOG.md's S15 row.
+- **Tester's testability check on the redraft, 2026-09-02:** fully rewrote
+  `test-plans/S15-trip-length-auto-quantity.md` against the redrafted AC, superseding the prior
+  25/26-TC drafts entirely. **One real, genuine gap found and flagged, not guessed past:**
+  `updateScalingLabels()` (Developer's finding 1) is described as rewriting only the main-list
+  row's own `.item-name` span — no mention of also calling `refreshIgnoredPanel()`/
+  `refreshDeletedPanel()`. If a scaling row is currently sitting in an already-open Ignored/Deleted
+  panel when trip length changes, does that panel's own rendered text live-update, or does it stay
+  stale until some unrelated action next forces a rebuild? `item.name` itself is correct either
+  way (per finding 1) — this is specifically about whether an already-rendered, already-open panel
+  reflects it live. TC15.11/TC15.12 written to record whichever answer comes back, not to assume
+  one — routed to Scrum Master/Developer for a decision, same handling as TC28.16 before it was
+  resolved.
+- **Developer's answer, 2026-09-02, grounded in the actual code, not a preference (relayed by
+  main):** staleness-until-next-refresh is NOT fine — a real regression, not a neutral
+  simplification. Every other mutating action in the app (`deleteItem`, `deleteList`,
+  `restoreList`, `unignoreAll`, `restoreAll`) already calls both panel-refresh functions
+  unconditionally, and the currently-shipped `applyTripLength()` already does exactly this too.
+  If `underwear` is ignored, its main-list row is hidden, so an already-open Ignored panel is the
+  ONLY place a user would see the updated "(N)" label — skipping the refresh is a real, visible
+  bug, not a cosmetic gap. Cost is zero: both refresh functions already no-op safely when their
+  panel isn't open. **Required, folded into BACKLOG.md's S15 row (finding 1 amended):**
+  `updateScalingLabels()` must end with the same four calls the currently-shipped
+  `applyTripLength()` already ends with — `updateListControlButton('clothes')`,
+  `updateGlobalControlButton()` (harmless no-ops, kept for parity), `refreshIgnoredPanel()`,
+  `refreshDeletedPanel()` (these two resolve the actual open question). Relayed to Tester to lock
+  TC15.11/TC15.12 to "live-updates immediately in an already-open panel."
+- **Outcome:** AC redraft now fully locked, no open items remaining. **Locked, 2026-09-03
+  (Tester):** TC15.11/TC15.12 updated to expect "live-updates immediately in an already-open
+  panel" — test plan has zero open items. **Main sent Developer the implementation go-ahead
+  directly; Developer is implementing now.** Same pipeline as any other story, no step skipped,
+  just resuming mid-flight on a story that had already reached `Done` once. The TC28.17/TC28.18
+  stale-N/A-marker question is unaffected by this reopen and still resolved on its own, separate
+  track (see the note below).
+
+- **Redraft implementation + self-verification, 2026-09-03 (Developer):** Built exactly per the
+  locked redraft. `script.js`'s S15 block rewritten: `scalingItemId`/`buildScalingItem` collapsed
+  to single-arg (plain `slugify(baseName)` id, no `-N` suffix); new `scalingLabel(baseName)`
+  computes `baseName + ' (' + tripLength + ')'`; the CLOTHES-injection IIFE now builds exactly one
+  row per base name (`SCALING_BASE_NAMES.map(buildScalingItem)`) instead of a loop over N;
+  `insertScalingRowsAfter()` removed outright; `applyTripLength()` replaced by
+  `updateScalingLabels()` — rewrites `item.name` and the existing row's live `.item-name` span text
+  directly (same DOM node throughout, zero `list.items` splice), then ends with
+  `updateListControlButton('clothes')`/`updateGlobalControlButton()`/`refreshIgnoredPanel()`/
+  `refreshDeletedPanel()` per the locked panel-live-update requirement. `buildTripLengthControls()`'s
+  change handler updated to call it directly. Confirmed via grep before/after: zero remaining
+  references to the old two-arg signature or to `insertScalingRowsAfter`/`applyTripLength`
+  anywhere in the file; `node --check` clean throughout.
+  Self-verified with a new dedicated script, `c:\tmp\pw-test\vacking-tests-s15-redraft.js`
+  (supersedes `vacking-tests-s15.js`, kept on disk for the historical record, not deleted):
+  **25/25 PASS** — covers every locked TC including TC15.11/TC15.12's live-panel-update
+  requirement (panel opened BEFORE the trip-length change, checked that its already-rendered text
+  updates after) and TC15.8's item.name-vs-painted-text distinction (verified via an
+  independently-built Ignored-panel entry created fresh AFTER the label change). Two test-script
+  bugs caught and fixed before the clean run, not app defects: the create-list form lives inside
+  the closed Tools dropdown, needing an explicit `openTools()` call first.
+  Full regression baseline re-run across all 12 canonical suites, **257 executable cases total**:
+  `vacking-tests-s13.js` 12/12, `vacking-tests-s16-formal.js` 19/19, `vacking-tests-s17.js` 14/14,
+  `vacking-tests-tc8.5-fix.js` 6/6, `vacking-tests-tester-s24-s26-s27-formal.js` 40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - see test-plans/S24-custom-lists.md's own reconciliation note; the underlying sums here already used 40, only the label text was wrong],
+  `vacking-tests-tester-s23-formal.js` 20/20, `vacking-tests-tester-s25-formal.js` 22/22,
+  `vacking-tests-tester-s28-s29-formal.js` 34/34, `vacking-tests-tester-s22-formal.js` 18/18 — all
+  fully clean, zero collateral regression outside CLOTHES' own scaling rows.
+  **Expected, non-regression fallout, flagged not silently patched (mirror image of v1's own
+  original rollout, same root cause reversed):** reverting the id/label scheme breaks the same
+  three canonical scripts v1's rollout previously fixed to accommodate the N-rows shape, now stale
+  in the opposite direction — `vacking-tests.js` (TC1.4/TC4.1/TC4.2, 3 failures),
+  `vacking-tests-s1cr-s21-formal.js` (TC1.4/TC1.7, 2 failures), `vacking-tests-s18-s20.js`
+  (TC20.6's hardcoded total-item count, now 155 not 167, 1 failure) — 6 failures total, every one
+  independently traced via its own diff output to this single root cause, zero unexplained/novel
+  failures. Left untouched per the established ownership precedent (Tester's own canonical
+  scripts, Tester's formal pass fixes them). `vacking-tests-s15.js`/
+  `vacking-tests-tester-s15-formal.js` (the v1-specific scripts) deliberately not re-run — they
+  test the now fully-superseded N-rows model, same handling as S6/S7's redesign superseding its
+  own predecessor scripts.
+  BACKLOG.md's S15 row and Priority Queue entry updated to `In Review` — Tester's formal pass
+  against the locked test plan is what's left.
+- **Tester's formal pass, 2026-09-03:** independent Playwright pass against the redraft's locked
+  test plan — **25/25 PASS, zero defects**, independently re-confirming the TC15.11/TC15.12
+  panel-live-update requirement is actually built, not just self-reported. Fixed the 6 expected
+  regression failures in its own canonical scripts (root cause: a scaling row's id could no
+  longer derive from `slugify(fullLabel)` once the label started carrying trip length — fixed
+  with an explicit id override in each affected script). Full regression baseline independently
+  re-run: 240/240 pre-existing suites + this story's own 25/25 = **265/265, zero collateral
+  regression.** Full Results table with raw output in
+  `test-plans/S15-trip-length-auto-quantity.md`.
+- **Outcome:** **CLOSED.** S15 formally passes 25/25, zero defects, full 265/265 regression
+  clean. BACKLOG.md's S15 row and Priority Queue entry flipped to `Done`.
+- **Carryover:** None into sprint 15's own scope.
+- **Carryover:** Tester's formal pass on the redraft (25 TCs) is next, plus fixing the 6 flagged
+  fallout TCs across 3 canonical scripts (same shape as every prior content-reversal round this
+  project has absorbed cleanly).
 
 - **TC28.17/TC28.18 ruling (2026-09-02, Scrum Master):** Tester flagged these as still hardcoded
   N/A "pending S23" in `vacking-tests-tester-s28-s29-formal.js`/`test-plans/S28-delete-whole-list.md`,
@@ -1682,6 +1793,12 @@ model; closure below superseded, kept for history)
   directly in BACKLOG.md's S28 row (new technical note). Does not reopen S28's `Done` status
   either way. This is unaffected by S15's stop-the-line reopen above — a separate, independent
   finding from the same formal-pass run.
+- **Resolved, 2026-09-03 (Tester):** TC28.17/TC28.18 rewritten to real executable assertions per
+  the ruling above and run — both PASS. Tester independently caught the identical stale-N/A shape
+  in S29's own TC29.7 (S23's "Restore all" excluding purged items — same "pending S23" marker,
+  same resolution) and fixed it the same pass, folded into BACKLOG.md's S29 row. Combined,
+  `vacking-tests-tester-s28-s29-formal.js` now runs **34/34 PASS, 0 N/A** (up from 31/31
+  executable + 3 N/A). Neither S28 nor S29's `Done` status reopened.
 
 ## Sprint 16 — 2026-09-02 (CLOSED 2026-09-02 — S22 `Done`)
 
@@ -1780,6 +1897,197 @@ model; closure below superseded, kept for history)
   briefly reaching `Done` — see sprint 15's entry above for full detail.
 - **Carryover:** None into sprint 16's own scope.
 
+## Sprint 17 — 2026-09-03 (PLANNING — AC drafted, sanity check + testability check requested)
+
+- **Goal:** QA's first-ever sweep (new 4th role, `QA_FINDINGS.md`) landed a consolidated report
+  with 7 real, app-facing findings (R1-R7) beyond the doc-hygiene items already routed elsewhere.
+  PO's decision, relayed by main: queue all 7 as new backlog stories, same full rigor as every
+  other story — sanity check, testability check, QA's own bounded gate, lock, implement, formal
+  test. No PO steer on ordering; scrum-master's own call.
+- **Committed stories (proposed):** S30-S36 (see BACKLOG.md for full AC, repro detail, and
+  required-fix specifics per story — grounded directly in `script.js` line numbers, not just
+  QA's prose). Sequenced by severity/impact/fix-cost: **S30** (`"null"`-string corruption in
+  `packing-ignored-items-v1`/`packing-deleted-items-v1`/`packing-state-v1` blanks the entire app
+  on reload — `loadState()`/`loadIgnoredState()`/`loadDeletedState()` all share the same
+  `return raw ? JSON.parse(raw) : {}` pattern with no post-parse type check); **S31** (identical
+  root cause via `packing-purged-items-v1`/`loadPurgedState()`, silently breaks nearly every
+  mutating action for the rest of the session instead of blanking on load) — cross-referenced
+  with S30, sequenced adjacent since one fix will very likely resolve both; **S32** (purge
+  confirmation dialog overpromises recoverability for promoted/custom-list items —
+  `restoreOriginalItems()` only restores `source:'po'` items); **S33** (weather-destination race:
+  `geocodeDestination()`'s `lastGeocodedCoords` write has no request-ordering check, so a fast
+  retype can leave the NWS forecast link pointing at a stale city); **S34** (`loadCustomLists()`'s
+  reload-time merge has no collision check against existing `LISTS` ids, unlike the create-list
+  button's own guard — can silently orphan a built-in list); **S35** (`slugify()` collapses an
+  emoji/non-Latin-only list name to an empty id, silently rejecting a second such list with no
+  error message); **S36** (whole-list delete has no `window.confirm()` gate, unlike every other
+  comparable-or-smaller-blast-radius action in the app — the one genuine product-decision item of
+  the seven, sequenced last for that reason).
+- **Planning status:** AC drafted directly by scrum-master, grounded in direct `script.js`
+  inspection for every finding (function names/line numbers cited in each row, not taken on QA's
+  word alone). One open product-facing wording decision flagged for override in S32's row (exact
+  confirm-dialog text for non-`po`-sourced purged items) and one in S36's row (exact whole-list-
+  delete confirm wording) — both same authority tier as every prior confirm-dialog wording call
+  in this project (S18/S20/S29's own). Developer's sanity check and Tester's testability check
+  both requested now, batched together same as S18-S20/S28-S29's own precedent rather than
+  sequenced one-by-one. QA's own bounded pass applies to each story before Scrum Master's final
+  lock, per this session's newly-added pipeline step.
+- **Developer's sanity check, 2026-09-03 — landed on all 7, sequencing confirmed sound; 3 clean
+  confirmations, 4 with real findings, all folded directly into each story's own BACKLOG.md row:**
+  **S30/S31 narrower than feared** — audited all 9 loaders directly, only 4 are actually
+  unvalidated (the 3 named in S30 + S31's `loadPurgedState`), no undiscovered 5th; recommended
+  (adopted) one shared `parseStoredObject()` helper resolves both in one commit; corrected a
+  wording error in S30's own text that incorrectly implied `loadCustomLists()` needed a
+  shape-validation fix (it doesn't — S34 is a separate, collision-check-only bug); traced the
+  actual crash chain (`buildGlobalControls()` line 3080 throws, `buildToolsPanel()` line 3077
+  never touches it) rather than assuming QA's "Tools stays reachable" claim. **S32 confirmed
+  clean** — `restoreOriginalItems()`'s condition is exactly `item.source === 'po'`; one AC
+  simplification (wording only): the two-branch "permanent or custom-list" reading collapses to a
+  single `source === 'po'` vs. not check, since a custom list can never contain a `po`-sourced
+  item. **S33 real finding, scope widened, required before lock:** the race isn't just the
+  forecast link — `runWeatherFetch()` itself has no identity tracking, so a stale destination's
+  toast/auto-show/removal-prompt evaluation can also land on top of a fresher one; the guard
+  belongs at `runWeatherFetch()`'s own entry point covering both the link update AND
+  `applyWeatherTriggers()`, not narrowly inside `geocodeDestination()`; confirmed zero interaction
+  with S16's Cold/Snow suppression. Story statement itself widened to match. **S34 confirmed
+  clean**, plus a required implementation-shape note: the collision check must run per-entry
+  inside the same `customLists.forEach` loop so two colliding custom entries also catch each
+  other for free. **S35 correction + recommendation:** traced `commitRename()` directly — it
+  never reassigns `list.id`, so renaming to an empty-slugifying name is NOT "identical risk" to
+  creation's failure mode, only reproducing when a pre-existing empty-id list already exists to
+  collide against (AC corrected to say so); recommended reusing the existing `showToast()`
+  component (S26) instead of inventing a new inline-error convention, since zero such convention
+  exists anywhere in the app today — adopted. **S36 confirmed clean** — `deleteList()` has exactly
+  one call site, gate belongs in the button's own click handler, same structure as S20/S29's own
+  gates.
+- **Two open product-facing wording decisions, both now resolved, 2026-09-03:** S32's
+  non-`po`-source purge-dialog text and S36's whole-list-delete confirm text were both drafted
+  directly (scrum-master), tightened into firm ready-to-approve recommendations, and **signed off
+  by the PO as-is, no changes** — S32: *"This will permanently delete the item, with no way to
+  get it back — not even Factory Reset."* S36: *"Delete the entire '<list name>' list and all its
+  items? You can restore it later from the Deleted Items panel."* Both rows locked in BACKLOG.md
+  with the sign-off noted directly; nothing left open on either.
+- **Outcome:** Developer's sanity check complete on all 7, zero blockers anywhere; S32/S36's
+  wording locked with PO sign-off. Sent to
+  Tester for the testability check next.
+- **Carryover:** Tester's testability check on all 7, then QA's bounded pass, then lock, then
+  implementation — same pipeline as any other story.
+
+## Sprint 18 — 2026-09-03 (CLOSED 2026-09-03 — S37/S38/S39 `Done`)
+
+- **Goal:** QA's second sweep (Sweep 2, `QA_FINDINGS.md`), a PO-requested mobile-viewport audit —
+  triggered because the PO uses this app primarily on their phone and `style.css` had zero
+  `@media` queries, meaning no narrow-screen behavior had ever been deliberately considered.
+  Landed 3 real findings (MV-1/MV-2/MV-3). PO's decision, relayed by main: queue all 3 as new
+  stories, **high priority, sequenced ahead of the S30-S36 batch** (sprint 17) — a PO priority
+  call, not scrum-master's own severity ordering (which would have placed them relative to
+  S30-S36 differently; the PO's call overrides that by explicit instruction).
+- **Committed stories (proposed):** S37, S38, S39 (see BACKLOG.md for full AC, measurements, and
+  required-fix specifics — grounded directly in `style.css` line numbers and QA's own direct
+  on-page measurements, not taken on QA's prose alone). **S37** — `.tools-panel` never overrides
+  the flex-default `min-width: auto`, so `header`'s `justify-content: space-between` layout can't
+  shrink it below its own content's intrinsic width (~321-329px); `document.documentElement.scrollWidth`
+  pegs at exactly 450px for every viewport 320-440px, overflowing every phone in portrait mode
+  including large ones. The PO's own stated primary use case, failing 100% of the time Tools is
+  opened — highest priority of the three. **S38** — every checkbox renders at ~13x13px
+  (`.items input[type="checkbox"]` and the picker's own checkboxes both affected identically),
+  under both the WCAG AA tap-target floor (24x24) and the comfortable-size guideline (44x44);
+  universal, not width-dependent, but a real fingertip-vs-mouse severity multiplier on this app's
+  longer lists (Toiletries 30 items, Milly 29). **S39** — the rename-a-custom-list row (5
+  interactive elements, no `flex-wrap` in `.list-picker-options li`) adds a further, independently
+  measured ~129px of overflow on top of S37's own baseline (450px → 579px at 320px) — sequenced
+  right after S37 since it's explicitly additive, not independent, and should be tested against
+  S37's fix once it lands rather than in isolation.
+- **Planning status:** AC drafted directly by scrum-master, grounded in direct `style.css`
+  inspection for every finding (confirmed `header`'s flex rules, `.tools-panel`'s missing
+  `min-width` override, `.list-picker-options li`'s missing `flex-wrap`, and the exact
+  `.items input[type="checkbox"]` sizing rule that computes smaller than its own stated value)
+  rather than taken on QA's prose alone. Developer's sanity check and Tester's testability check
+  both requested now, batched together same as this session's other multi-story batches.
+- **Developer's sanity check, 2026-09-03 — landed on all 3, this time with live browser
+  measurement (Playwright/msedge), not just reading CSS; sequencing confirmed sound:**
+  **S37 confirmed exactly, fix verified live, no blockers.** Live-measured `scrollWidth` with
+  Tools open at 320/375/390px: exactly 450 at all three, matching QA precisely. Applied the
+  candidate fix (`header > * { min-width: 0; }`) and re-measured: zero overflow at all three
+  widths, genuine no-op at 600px desktop. Ready as-is. **S38 — real correction needed, not a
+  nitpick:** the row's original framing ("both checkbox types affected identically by the same
+  rule") was wrong in a way that mattered for the fix. `.items` checkboxes measure 17.59x17.59px —
+  exactly matching their authored CSS, zero compression, refuting the original "native rendering
+  compression" theory. `.list-picker-options` checkboxes measure ~13x13px for a completely
+  different reason — no CSS rule targets that selector anywhere, it's the literal unstyled
+  browser default. Two independent gaps, not one shared cause; the fix needs one rule explicitly
+  naming both selectors together, not widening the existing `.items` rule alone (which would
+  leave the picker's checkboxes completely untouched). Corrected directly in S38's own row.
+  **S39 confirmed real, but for a sharper reason than originally stated:** applying only S37's
+  fix also happens to eliminate the page-level `scrollWidth` overflow in rename mode, making a
+  scrollWidth-only test look like S37's fix alone is sufficient. It isn't — the actual rendered
+  rename `<input>` crushes to ~40px (2-3 characters) under S37's fix alone, unusable rather than
+  non-overflowing. S39's own `flex-wrap` fix is still fully required, for usability at a
+  non-overflowing-but-crushed width, not to prevent overflow per se — reworded in S39's own row
+  to make this the stated reason, not "fully independent, additive problem." Also noted a modest,
+  transparently-flagged measurement discrepancy (548px vs. QA's 579px), not a blocker.
+- **New bug found incidentally during the sanity check, scoped into S39 rather than given its own
+  story (scrum-master's call):** `.list-picker-options label[hidden]` has no CSS override —
+  `.list-picker-options label` sets `display: flex`, tying the browser's own `[hidden] { display:
+  none }` rule at equal specificity, so the label never actually hides during rename despite JS
+  correctly setting `hidden=true`. Real effect: the checkbox and the list's old name text show
+  simultaneously alongside the rename input during rename, a confusing visual duplication, and
+  the un-hidden label is a 6th visible element S39's own "5 elements" count hadn't accounted for.
+  Folded into S39 rather than split out, since fixing it changes what S39's own layout fix needs
+  to handle — a separate story could too easily ship out of sequence and leave the wrap fix
+  designed against the wrong element count. One-line fix:
+  `.list-picker-options label[hidden] { display: none; }`.
+- **Outcome:** Developer's sanity check complete on all 3, zero blockers anywhere. Sent to Tester
+  for the testability check next. **AC and all 3 test plans fully locked, 2026-09-03** (Tester's
+  testability check landed clean, zero AC-level ambiguity) — implementation go-ahead given.
+
+- **Implementation + self-verification, 2026-09-03 (Developer):** all three built, `style.css`
+  only, `script.js` untouched. **S37:** `header > * { min-width: 0; }` added, exactly the
+  already-verified candidate. **S38:** one rule naming both checkbox selectors together, sized to
+  44x44 (the HIG/AAA comfort target, confirmed to fit with zero regression on Toiletries/Milly at
+  320px, not just the 24x24 AA floor) — `flex-shrink: 0` had to be added on the picker half
+  specifically, a real finding beyond the locked AC's own text: without it, a crowded custom-list
+  row silently compresses the picker checkbox back below its set size (measured as low as 13px at
+  a 44px setting). **S39:** `flex-wrap: wrap` on `.list-picker-options li`, the
+  `.list-picker-options label[hidden] { display: none; }` override, and **one real required
+  addition found during implementation, not anticipated by the AC's own mechanism description:**
+  `flex-wrap` alone never wrapped the rename `<input>` onto its own line, since its shared
+  `flex: 1; min-width: 0` gives it a flex-basis of 0, and a flex-basis:0 item doesn't trigger
+  wrapping on its own — fixed with a scoped `.rename-list-input { min-width: 10rem; }` override,
+  the largest value confirmed by a live sweep to stay clean at 320/375/390px (11rem was the first
+  value observed to reintroduce page-level overflow, so 10rem keeps real margin below that edge).
+  Self-verified with a new dedicated script, `c:\tmp\pw-test\vacking-tests-s37-s38-s39.js`:
+  **17/17 PASS** across all three test plans' TCs, including the load-bearing TC39.2 (measures the
+  rename input's own rendered width against a canvas-measured realistic-character floor, never
+  `scrollWidth` alone, per Scrum Master's explicit instruction — exactly the false-positive the
+  sanity check itself had found and flagged). Full regression baseline, all 12 canonical suites
+  (283 executable cases), re-run clean — zero collateral regression from a purely CSS-scoped
+  change set. BACKLOG.md's S37/S38/S39 rows updated to `In Review`.
+- **Tester's formal pass, 2026-09-03:** independent Playwright pass against all three locked test
+  plans — **17/17 PASS (6/6, 6/6, 7/7), zero defects** — independently confirms Developer's own
+  numbers, including TC39.2 (the rename-input usable-width check) via a different measurement
+  technique that converged on the same answer, not a re-run of Developer's own script. Full
+  regression: 265/265 pre-existing (Tester's own fresh re-run) + this pass's own 17/17 =
+  **282/282.** Full Results tables with raw output in
+  `test-plans/S37-tools-horizontal-overflow.md`/`S38-checkbox-tap-target.md`/
+  `S39-rename-row-mobile-usability.md`.
+- **Citation-reconciliation note, 2026-09-03 (flagged by Tester, not blocking):** Developer's own
+  283-count and Tester's fresh 265-pre-existing-count don't reconcile (283 vs. 282 combined) —
+  every individual suite re-ran clean on both sides, so the gap is in the summary arithmetic/which-
+  scripts-count-as-canonical, not a real failure anywhere. Traced Developer's own listed 13
+  scripts and confirmed they do sum to exactly 283, so the discrepancy is in *which* scripts belong
+  in the canonical list, not an addition error. Leading suspect: Developer's list cites
+  `vacking-tests-s15-redraft.js` (Developer's own self-verification script) for S15's slot, where
+  this project's own standing convention says Tester's independently-authored formal-pass script
+  should be the sole canonical citation instead — not yet confirmed, routed to Tester as
+  test-evidence-hygiene territory, same division of labor as the earlier 149-vs-160 case. Full
+  trace in BACKLOG.md's S39 row.
+- **Outcome:** **CLOSED.** S37/S38/S39 formally pass 17/17 total, zero defects, 282/282 regression
+  clean (pending the above reconciliation, non-blocking). BACKLOG.md's S37/S38/S39 rows flipped to
+  `Done`.
+- **Carryover:** None into sprint 18's own scope. The citation-reconciliation note above is a
+  standalone, non-blocking follow-up for Tester, not carried as sprint debt.
+
 ## Priority Queue (PO-confirmed, 2026-08-26; S28/S29 inserted 2026-08-31 — see BACKLOG.md for the authoritative current order)
 
 PO confirmed a firm priority order across everything currently queued or parked. Full detail
@@ -1810,13 +2118,37 @@ is the SPRINT_LOG-side cross-reference, not a duplicate.
    model in favor of one row per item with a "(N)" quantity label. Redraft done directly in
    BACKLOG.md's S15 row; the one open sub-question (checked-state semantics) was flagged to main
    for the PO rather than guessed at, and resolved the same day — all-or-nothing, no partial-pack
-   counter. **Developer's sanity check on the full redraft landed clean the same day, no blockers**
-   — folded into BACKLOG.md's S15 row. Status `In Progress`, ready for Tester's testability check
-   next. See sprint 15's entry above for full detail.
+   counter. **Developer's sanity check on the full redraft landed clean the same day, no blockers.**
+   **Tester's testability check landed the same day too** — one real gap found (already-open
+   Ignored/Deleted panel live-update on a trip-length change), routed to Developer, resolved same
+   day (required, unconditional panel refresh, matching every other mutating action). **AC and
+   test plan both now fully locked, no open items.** **Locked, 2026-09-03 (Tester):**
+   TC15.11/TC15.12 finalized. Main sent Developer the implementation go-ahead directly. **Redraft
+   implemented and self-verified, 2026-09-03 (Developer):** 25/25 PASS, 257/257 full regression
+   clean across all 12 canonical suites, plus the expected mirror-image fallout (6 failures across
+   3 Tester-owned canonical scripts, same root cause each, left for Tester's own formal pass per
+   established ownership precedent). **Done, 2026-09-03.** Tester's formal pass: 25/25 PASS, zero
+   defects, fixed the 6 expected regression failures (explicit id override), 265/265 total
+   regression clean (240/240 + 25/25).
 7. S22 (sprint 16, NEW 2026-09-02) — explicitly optional, last. **Done, 2026-09-02.** Formally
    passes 18/18, zero defects, 279/279 combined regression clean (also closed a real
    regression-citation gap: S25's own canonical formal-pass script had silently dropped off the
    count, now restored).
+8. S37-S39 (sprint 18, NEW 2026-09-03) — three real mobile-viewport findings from QA's second
+   sweep (`QA_FINDINGS.md` MV-1/MV-2/MV-3), PO-requested audit, queued **high priority ahead of
+   S30-S36 per the PO's own explicit sequencing call.** AC drafted directly, grounded in
+   `style.css` line numbers and QA's own direct on-page measurements. Implemented and
+   self-verified same day (Developer): 17/17 PASS, `style.css`-only change (`script.js`
+   untouched). **Done, 2026-09-03.** Tester's independent formal pass: 17/17 PASS (6/6, 6/6,
+   7/7), zero defects, 282/282 regression clean (a minor Developer-vs-Tester citation gap,
+   283 vs. 282, flagged for reconciliation, not blocking). See sprint 18's entry above for full
+   detail.
+9. S30-S36 (sprint 17, NEW 2026-09-03) — seven real app-facing findings from QA's first sweep
+   (`QA_FINDINGS.md` R1-R7), queued as full stories per the PO's explicit instruction. **Resequenced
+   behind S37-S39, 2026-09-03, per the PO's own priority call — not a real-vs-less-real judgment.**
+   Developer's sanity check complete on all 7 (see BACKLOG.md's own rows); S32/S36's confirm-dialog
+   wording drafted, tightened, and signed off by the PO as-is. Sent to Tester for the testability
+   check. Not yet locked. See sprint 17's entry above for full detail and sequencing rationale.
 
 **Sprint numbers reflect scoping chronology, not build order** — do not infer priority from
 ascending sprint number alone anymore; this queue is authoritative. S28/S29's insertion reorders

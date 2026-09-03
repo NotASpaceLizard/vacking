@@ -12,10 +12,15 @@
     --border: #555;
     --text: #ddd;
     --text-muted: #999;
-    --accent: #4da6ff;
-    --ok: #4dbf6b;
-    --busy: #e0a94d;
-    --blocked: #e06c6c;
+    /* Colorblind pass 3: PO picked Okabe-Ito (Okabe & Ito, "Color Universal
+       Design") from a side-by-side picker (palette-picker.html) that showed
+       several candidates simulated under protanopia/deuteranopia/tritanopia,
+       rather than another guess from this end. Icon+text is still the real
+       signal per the original colorblind pass; color is a secondary cue. */
+    --accent: #0072B2;
+    --ok: #009E73;
+    --busy: #E69F00;
+    --blocked: #CC79A7;
   }
   body {
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -146,35 +151,35 @@
 
   .agents {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.6rem;
     margin-bottom: 2rem;
   }
   .card {
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 0.75rem 1rem;
+    padding: 0.6rem 0.75rem;
     background: var(--bg-card);
   }
   .card .role {
     font-weight: 600;
-    font-size: 1.05rem;
-    margin-bottom: 0.35rem;
+    font-size: 0.95rem;
+    margin-bottom: 0.3rem;
   }
   .card .status-line {
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: 600;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.4rem;
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
   .status-icon {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     line-height: 1;
   }
   .card .task {
-    font-size: 0.9rem;
+    font-size: 0.82rem;
     color: var(--text);
   }
   h2 {
@@ -326,7 +331,7 @@
   </div>
 
   <div class="view active" id="view-status">
-    <div class="legend" id="legend"></div>
+    <div class="legend legend-js"></div>
     <div class="agents" id="agents"></div>
 
     <h2>Recent activity</h2>
@@ -335,6 +340,7 @@
   </div>
 
   <div class="view" id="view-backlog">
+    <div class="legend legend-js"></div>
     <div class="subtitle" id="backlog-subtitle">Loading…</div>
     <table class="backlog-table">
       <thead>
@@ -388,7 +394,17 @@
     // match more than one bucket (e.g. "Parked — needs fresh planning"
     // contains both "parked" and "needs").
     function statusMeta(status) {
-      var s = (status || '').toLowerCase();
+      // Backlog rows follow "Label — detail" (e.g. "Not Started — AC scoped,
+      // sanity check in progress"); the detail half can contain words that
+      // collide with an earlier bucket's keyword ("in progress" -> Working,
+      // "before lock" -> Locked) even though the actual label says something
+      // else. Only scan the label portion, not the whole string, so those
+      // details can't hijack the match. Agent statuses (no dash) are
+      // unaffected — the whole short string is still the "label" there.
+      var full = status || '';
+      var dashIdx = full.indexOf('—');
+      var head = dashIdx !== -1 ? full.slice(0, dashIdx) : full;
+      var s = head.toLowerCase();
       if (s.indexOf('block') !== -1) return { icon: '✖', cls: 'sc-blocked', label: 'Blocked' };
       if (s.indexOf('done') !== -1 || s.indexOf('implement') !== -1 || s.indexOf('closed') !== -1 || s.indexOf('complete') !== -1) return { icon: '✓', cls: 'sc-ok', label: 'Done' };
       if (s.indexOf('review') !== -1) return { icon: '⌛︎', cls: 'sc-busy', label: 'In Review' };
@@ -406,9 +422,12 @@
         statusMeta('in review'), statusMeta('done'), statusMeta('standing by'),
         statusMeta('parked'), statusMeta('blocked')
       ];
-      document.getElementById('legend').innerHTML = items.map(function (m) {
+      var html = items.map(function (m) {
         return '<span class="' + m.cls + '"><span class="status-icon">' + m.icon + '</span>' + m.label + '</span>';
       }).join('');
+      // Shown on both tabs (Team Status + Backlog) since the same glyphs are
+      // used in both — populate every instance, not just one fixed id.
+      document.querySelectorAll('.legend-js').forEach(function (el) { el.innerHTML = html; });
     }
 
     function renderTopStatus(data) {

@@ -1,6 +1,10 @@
 # Test Plan — S28: Delete an entire list (any list), with whole-list restore
 
-**STATUS: DRAFT — testability review only, pending implementation.** Sprint
+**STATUS: DONE — Tester's independent formal pass complete, 22/22 PASS (0
+N/A remaining after the 2026-09-03 addendum below), zero defects (BACKLOG.md
+shows `Done`).** [Doc-sync correction, 2026-09-03, QA finding R9: frozen at
+"testability review only, pending implementation" despite a completed,
+passing Results table below — fixed to match the real state.] Sprint
 13. AC locked 2026-09-02 after Developer's sanity check landed four real
 pre-implementation findings (zero code changed yet, all folded into
 BACKLOG.md's S28 row as required AC). Reviewed against that locked row
@@ -241,7 +245,7 @@ Developer's report): all 8 canonical suites clean — `vacking-tests.js`
 25/25, `vacking-tests-s13.js` 12/12, `vacking-tests-s1cr-s21-formal.js`
 19/19, `vacking-tests-s16-formal.js` 19/19, `vacking-tests-s17.js` 14/14,
 `vacking-tests-s18-s20.js` 27/27, `vacking-tests-tc8.5-fix.js` 6/6,
-`vacking-tests-tester-s24-s26-s27-formal.js` 41/41 (1 N/A) — **162/162
+`vacking-tests-tester-s24-s26-s27-formal.js` 40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - QA finding R10; the sum here already used 40, only the label text was wrong - see test-plans/S24-custom-lists.md for the full reconciliation, incl. the since-landed TC24.13 fix that makes the script's CURRENT total 42/42] — **162/162
 total, zero collateral regression.** No open defects. `Done` stands,
 unchanged by this addendum.
 
@@ -283,6 +287,6 @@ vacking-tests-s16-formal.js:                    19/19
 vacking-tests-s17.js:                           14/14
 vacking-tests-s18-s20.js:                       27/27
 vacking-tests-tc8.5-fix.js:                      6/6
-vacking-tests-tester-s24-s26-s27-formal.js:     41/41 (1 N/A)
+vacking-tests-tester-s24-s26-s27-formal.js:     40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - QA finding R10; the sum here already used 40, only the label text was wrong - see test-plans/S24-custom-lists.md for the full reconciliation, incl. the since-landed TC24.13 fix that makes the script's CURRENT total 42/42]
 TOTAL:                                         162/162, zero failures
 ```

@@ -3,11 +3,11 @@
 // tag has no such restriction, so the Orchestrator updates this file directly
 // and status.html re-injects it on a timer to "poll" for changes.
 window.STATUS_DATA = {
-  "updatedAt": "2026-09-02T20:04:28Z",
+  "updatedAt": "2026-09-03T16:10:49Z",
   "lastPush": {
-    "sha": "b08068e",
-    "time": "2026-09-02T13:08:30Z",
-    "subject": "Pre-compaction checkpoint: S28/S29 sanity check findings, doc sync"
+    "sha": "b81a6a9",
+    "time": "2026-09-02T20:05:10Z",
+    "subject": "Close out S22, redraft S15's display model per PO feedback, ship the backlog console"
   },
   "pendingQuestion": {
     "asked": false,
@@ -17,26 +17,53 @@ window.STATUS_DATA = {
   "agents": {
     "orchestrator": {
       "role": "Orchestrator",
-      "status": "working",
-      "task": "End of day: all three agents confirmed clean stops. Committing and pushing tonight's work per PO's go-ahead."
+      "status": "standing by",
+      "task": "Resumed all three agents for the day. Waiting on Tester's S15 testability check."
     },
     "scrumMaster": {
       "role": "Scrum Master",
       "status": "standing by",
-      "task": "S15's redraft fully folded in (all-or-nothing checkbox, Developer's 5-point sanity check), unblocked, next up is Tester's testability check. All 4 docs verified consistent. Stopped for the day."
+      "task": "S34's storage-question decided and folded in — fully unblocked. S37/S38/S39 Done. Nothing queued right now."
     },
     "developer": {
       "role": "Developer",
-      "status": "standing by",
-      "task": "S15 sanity check clean, zero blockers, one small helper flagged (updateScalingLabels()). Stopped for the day."
+      "status": "working",
+      "task": "Implementing the S30-S36 batch (fully AC-locked): the 2 localStorage crash bugs, the purge-confirmation and list-delete-confirmation wording, the weather race, the custom-list collision and empty-id bugs."
     },
     "tester": {
       "role": "Tester",
       "status": "standing by",
-      "task": "TC28.17/TC28.18 now executable, both PASS (33/33 +1 N/A). Flagged TC29.7's identical staleness for later. S1/S21 reconciliation not started — clean slate next time. Stopped for the day."
+      "task": "Resolved: was Tester's own dropped citation (S22's script), not the S15-slot theory. True regression total is 300/300, not 282. Standing by."
+    },
+    "qa": {
+      "role": "QA",
+      "status": "standing by",
+      "task": "Mobile audit done: 3 real findings, including one that breaks the PO's own stated primary use case (Tools panel overflows on every phone width). Surfaced to PO."
     }
   },
   "events": [
+    { "time": "2026-09-03T16:04:15Z", "who": "Scrum Master", "text": "S37/S38/S39 all flipped to Done. Traced the 283-vs-282 gap: Developer's script list sums correctly, so it's a citation question, not an arithmetic slip — leading suspect is Developer's S15 slot pointing at their own self-verification script instead of Tester's canonical formal-pass script, per this project's own standing rule. Routed to Tester to confirm." },
+    { "time": "2026-09-03T15:58:34Z", "who": "Tester", "text": "S37/S38/S39 formal pass clean: 17/17, zero defects, independently confirms Developer's numbers (TC39.2's load-bearing check verified via a different technique, same conclusion). Regression 265/265 pre-existing + 17/17 = 282/282. Ready for Done — a small 283-vs-282 summary arithmetic gap flagged, not blocking." },
+    { "time": "2026-09-03T15:45:00Z", "who": "Developer", "text": "S37/S38/S39 (mobile fixes) implemented and self-verified: 17/17 PASS, 283/283 full regression, style.css only. Went with 44x44 checkboxes (comfort target, not just the 24x24 floor) and caught a real gap live: the picker checkbox needs flex-shrink:0 or a crowded row silently compresses it back down. Also found flex-wrap alone never actually wrapped the rename input — needed a load-bearing min-width:10rem override, the largest value that stays clean at 320px. Sent to Tester for the formal pass." },
+    { "time": "2026-09-03T15:08:20Z", "who": "Developer", "text": "S37-S39 sanity check done with live browser measurement, not just reading CSS. S37's fix verified working (zero overflow at every phone width, no desktop regression). S38 corrected: the two checkbox types have two independent causes, not one shared rule — fix needs both selectors named explicitly. S39 confirmed real but reworded: S37's fix alone stops the scrollbar by crushing the rename input to ~40px, unusable — S39's own fix is about usability, not overflow. Also found a new incidental bug: a rename-mode label never actually hides due to a missing CSS override, same class of bug already fixed twice elsewhere in the app. Flagged for Scrum Master to scope." },
+    { "time": "2026-09-03T14:55:48Z", "who": "Scrum Master", "text": "QA's 3 mobile findings scoped as S37-S39, sequenced ahead of S30-S36 per PO's priority call, grounded in style.css line numbers rather than QA's prose alone. Developer's sanity check now in progress." },
+    { "time": "2026-09-03T14:43:20Z", "who": "PO", "text": "Confirmed: queue QA's 3 mobile findings as new stories, high priority, ahead of the S30-S36 batch. Routed to Scrum Master to scope and sequence." },
+    { "time": "2026-09-03T14:39:56Z", "who": "QA", "text": "Mobile-viewport audit done (375/390/360/320px, real Playwright flows, not static screenshots). 3 real findings: the Tools panel overflows horizontally on every phone width (root cause pinned to a missing min-width:0 on a flex child), checkboxes render at ~13x13px app-wide (well under tap-target guidelines), and renaming a custom list adds even more overflow on top of the Tools bug. Everything else tested clean." },
+    { "time": "2026-09-03T14:24:29Z", "who": "Orchestrator", "text": "S30-S36's testability check landed clean (7 new test-plan files, no PO-level ambiguities). S32/S36 wording locked in with the PO's sign-off. Two small items left for Scrum Master: S34's skipped-entry storage question (likely just an engineering default, not a PO decision) and an S35 AC correction (must reject the first bad attempt too, not just the collision-triggered second one)." },
+    { "time": "2026-09-03T14:22:56Z", "who": "PO", "text": "Approved both S32/S36 confirm-dialog wordings as proposed. Both stories now fully unblocked. Routed to Scrum Master to lock." },
+    { "time": "2026-09-03T14:22:04Z", "who": "Orchestrator", "text": "PO asked whether mobile compatibility has been checked (they use the app primarily on their phone). Confirmed style.css has zero @media queries. Dispatched QA to audit real phone-width viewports (375/390/360/320px) via Playwright, exercising actual flows, not just static screenshots. Real findings will become properly scoped backlog stories." },
+    { "time": "2026-09-03T14:03:55Z", "who": "Orchestrator", "text": "S15 is Done. S30-S36's sanity check fully folded into AC (S33's scope widened to cover the whole weather-trigger path, not just the forecast link). Tester starting the testability check now. Two items (S32, S36) need a confirm-dialog wording decision from the PO — asked Scrum Master to draft proposed text first so there's a concrete choice to react to." },
+    { "time": "2026-09-03T13:54:37Z", "who": "Tester", "text": "S15's independent formal pass: 25/25 PASS, zero defects. Fixed the 6 expected regression failures in own canonical scripts (root cause: a scaling row's id can't derive from slugify(fullLabel) once the label carries trip length). Full regression 265/265. S15 ready for Done." },
+    { "time": "2026-09-03T13:46:06Z", "who": "Scrum Master", "text": "QA's 7 findings scoped as S30-S36, sequenced by severity/fix-cost (shared-root-cause storage bugs first, then correctness/trust bugs, then latent-risk items, then the one item needing PO sign-off on wording last). Also caught and fixed an incidental table-formatting corruption in S15's own BACKLOG.md row from an earlier direct edit — no content lost. Developer's sanity check and Tester's testability check requested on the new batch." },
+    { "time": "2026-09-03T13:17:52Z", "who": "Developer", "text": "S15 implemented and self-verified: 25/25 PASS, including the panel-live-update requirement. In Review. 6 expected regression failures in Tester's own canonical scripts flagged (mirror image of S15's original rollout fallout), left for Tester's formal pass per ownership precedent, not silently patched." },
+    { "time": "2026-09-03T13:15:14Z", "who": "PO", "text": "Approved queuing all 7 of QA's real app-facing findings as new backlog stories, same rigor as everything else. Routed to Scrum Master to scope." },
+    { "time": "2026-09-03T13:05:24Z", "who": "Orchestrator", "text": "QA's consolidated sweep-1 report landed: 11 Real findings total (5 live-app bugs, doubly-confirmed; 4 doc-hygiene items; 2 more design/UX notes), plus minor/nitpick noise, nothing Critical. Doc-hygiene items routed to Scrum Master (S1/S21 status flip) and Tester (stale STATUS banners, an arithmetic citation error, one more stale N/A). The 7 real app-facing findings were brought to the PO for a queuing decision." },
+    { "time": "2026-09-03T13:02:02Z", "who": "QA", "text": "First adversarial pass found 5 real, reproduced bugs: corrupt-localStorage crash (blanks the whole app), a second copy of the same root cause in the purged-items path, a duplicate-list-id collision via custom-lists storage, a purge confirmation that overpromises recoverability for promoted items, and a weather-destination race condition that can point the forecast link at the wrong city. All confirmed against current script.js, none invented. Consolidating with the doc-audit findings into one ranked report." },
+    { "time": "2026-09-03T12:42:15Z", "who": "Orchestrator", "text": "Infra hiccup: Scrum Master, Developer, and QA (plus QA's own sub-agent) all stalled around the same time (stream watchdog, not a real error). Checked script.js's syntax directly before resuming Developer — clean, no work lost. All four resumed. QA's QA_FINDINGS.md already has real, substantive findings from its first sweep, including one new one worth a look: the permanent-delete confirmation text may overpromise recoverability." },
+    { "time": "2026-09-03T12:21:15Z", "who": "Orchestrator", "text": "S15 fully locked (Tester locked TC15.11/TC15.12 to \"live-updates immediately in an already-open panel\"), zero open items. Sent Developer the implementation go-ahead. Tester also finished TC29.7 (34/34 PASS, 0 N/A) and is now clear for the day unless something new comes in." },
+    { "time": "2026-09-03T12:15:15Z", "who": "Tester", "text": "S1/S21 test-evidence reconciled: S1's file was fine (11 AC-labels, 1 merged assertion line, nothing lost). S21 had a real doc-sync bug — its STATUS line correctly said 9/9 PASS but the Results table/verdict underneath were never filled in; fixed, plus two smaller staleness spots (Milly's item count, Skiing's render position). 19/19 re-confirmed. Moving on to TC29.7's stale N/A." },
+    { "time": "2026-09-03T12:10:39Z", "who": "Orchestrator", "text": "Stood up a 4th team role, QA (the PO's earlier \"Jerk\" idea, now approved) — ruthlessly audits docs for contradictions/staleness, flags untested edge cases, and sanity-checks whether a story's design actually makes product sense, not just internal AC consistency. Gated to two triggers, not continuous: a bounded per-story pass before Scrum Master's AC lock, and a full sweep at session starts/backlog lulls. Kicked off its first full sweep now. Also: Tester's S15 testability check landed (25 TCs); one open question (does an open Ignored/Deleted panel live-update its label on trip-length change) routed to Developer." },
+    { "time": "2026-09-03T12:05:06Z", "who": "Orchestrator", "text": "PO resumed the team for the day. All three agents picked back up with full context, no fresh respawn needed. Tester running S15's testability check, then S1/S21 test-evidence reconciliation, then TC29.7's stale N/A fix. Scrum Master and Developer standing by." },
     { "time": "2026-09-02T20:04:28Z", "who": "Orchestrator", "text": "End of day: all three agents confirmed clean stops. S15 fully unblocked and ready for Tester's testability check next session (redraft + PO's checkbox decision + Developer's sanity check all folded into BACKLOG.md). TC28.17/TC28.18 now executable and passing (33/33 +1 N/A). S1/S21 test-evidence reconciliation and TC29.7's identical staleness both flagged for next time, not started. Committing and pushing now." },
     { "time": "2026-09-02T19:58:34Z", "who": "PO", "text": "Answered S15's checkbox question: all-or-nothing (not a new partial-pack counter). Relayed to Scrum Master to unblock the AC and Developer's sanity check." },
     { "time": "2026-09-02T19:56:53Z", "who": "Scrum Master", "text": "S15's display-model redraft done: one row per base item, plain id, label recomputes to \"underwear (7)\" on trip-length change — a simplification of the shipped mechanism, not new scope. Ignore/Delete/Restore/Purge need no new AC. One real open question found no precedent for anywhere in the app: does the row's checkbox stay all-or-nothing, or become a new 0..N partial-pack counter? Logged as Blocking in QUESTIONS.md, routed to the PO rather than guessed. Also: TC28.17/TC28.18 ruled executable (not N/A), S22 flipped to Done on Tester's evidence, and full Priority Queue verified consistent. Flagged a real internal contradiction in S21's test-plan file (STATUS line vs. its own Results table) for Tester to reconcile." },

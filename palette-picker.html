@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Status Console — Palette Picker</title>
+<style>
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #1a1a1a;
+    color: #ddd;
+    max-width: 62rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 4rem;
+    line-height: 1.4;
+  }
+  h1 { color: #4da6ff; font-size: 1.4rem; margin-bottom: 0.25rem; }
+  .intro { color: #999; font-size: 0.9rem; margin-bottom: 2rem; max-width: 44rem; }
+  h2 { font-size: 1.1rem; margin: 0 0 0.15rem; }
+  .hexes { color: #999; font-size: 0.78rem; font-family: ui-monospace, Consolas, monospace; margin-bottom: 0.75rem; }
+  .palette-block {
+    border: 1px solid #444;
+    border-radius: 10px;
+    padding: 1rem 1.25rem 1.25rem;
+    margin-bottom: 1.75rem;
+    background: #222;
+  }
+  .row-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #777;
+    margin: 0.6rem 0 0.3rem;
+  }
+  .swatch-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .swatch {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+    background: #2a2a2a;
+    border: 1px solid #444;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .swatch .dot {
+    width: 0.85rem;
+    height: 0.85rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  /* Mini legend mock — same markup shape as the real console's legend row,
+     so a palette can be judged in the actual context it'll be used in, not
+     just as abstract swatches. */
+  .mini-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-top: 0.3rem;
+  }
+  .mini-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+  .status-icon { font-size: 0.95rem; line-height: 1; }
+
+  /* Approximate CVD simulation via SVG filter (standard simplified transform
+     matrices, the same ones used by most browser-based colorblindness
+     simulators). Not clinically exact, but close enough to sanity-check a
+     palette without needing to already know your own diagnosis. */
+  .sim-protanopia   { filter: url(#f-protanopia); }
+  .sim-deuteranopia { filter: url(#f-deuteranopia); }
+  .sim-tritanopia   { filter: url(#f-tritanopia); }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="f-protanopia">
+    <feColorMatrix type="matrix" values="
+      0.567 0.433 0     0 0
+      0.558 0.442 0     0 0
+      0     0.242 0.758 0 0
+      0     0     0     1 0"/>
+  </filter>
+  <filter id="f-deuteranopia">
+    <feColorMatrix type="matrix" values="
+      0.625 0.375 0   0 0
+      0.7   0.3   0   0 0
+      0     0.3   0.7 0 0
+      0     0     0   1 0"/>
+  </filter>
+  <filter id="f-tritanopia">
+    <feColorMatrix type="matrix" values="
+      0.95 0.05  0     0 0
+      0    0.433 0.567 0 0
+      0    0.475 0.525 0 0
+      0    0     0     1 0"/>
+  </filter>
+</svg>
+
+<h1>Status Console — Palette Picker</h1>
+<p class="intro">
+  Six candidates. Each shows the raw swatches, the same swatches run through an approximate
+  simulation of protanopia / deuteranopia / tritanopia (so this isn't just guessing — you don't
+  need to already know your exact type), and a mock-up of the actual legend row so you can judge
+  it in context. Icon + text is still the real signal either way; this is only about whether the
+  color gives any extra help or just adds noise. Tell me the letter (or "none, drop color
+  entirely and lean on icon+text only") and I'll wire it into status.html.
+</p>
+
+<script>
+  var palettes = [
+    {
+      key: 'A',
+      name: 'A — Originally shipped (baseline)',
+      note: 'What was live before tonight’s change. Including it so you have something to compare against.',
+      colors: { ok: '#4dbf6b', busy: '#e0a94d', blocked: '#e06c6c', accent: '#4da6ff', muted: '#999999' }
+    },
+    {
+      key: 'B',
+      name: 'B — My last attempt (the one you said was worse)',
+      note: 'Teal / gold / rose / blue. Keeping it here too, labeled honestly, for comparison.',
+      colors: { ok: '#14b8a6', busy: '#f5b000', blocked: '#ff5470', accent: '#4da6ff', muted: '#999999' }
+    },
+    {
+      key: 'C',
+      name: 'C — Okabe–Ito',
+      note: 'The standard colorblind-safe categorical palette from vision-science literature (Okabe & Ito, "Color Universal Design"), widely used in scientific figures for exactly this reason.',
+      colors: { ok: '#009E73', busy: '#E69F00', blocked: '#CC79A7', accent: '#0072B2', muted: '#999999' }
+    },
+    {
+      key: 'D',
+      name: 'D — IBM Design Library CVD-safe set',
+      note: 'IBM’s published colorblind-safe UI palette — designed for dashboards/status displays specifically.',
+      colors: { ok: '#648FFF', busy: '#FFB000', blocked: '#DC267F', accent: '#785EF0', muted: '#999999' }
+    },
+    {
+      key: 'E',
+      name: 'E — High-contrast triadic',
+      note: 'Teal / orange / crimson-magenta / indigo, spaced further apart than a standard warm palette to stay clear of the red-green confusion band.',
+      colors: { ok: '#2EC4B6', busy: '#FF9F1C', blocked: '#D81159', accent: '#4361EE', muted: '#999999' }
+    },
+    {
+      key: 'F',
+      name: 'F — Brightness-forward (minimal hue)',
+      note: 'Different strategy: instead of 4 different hues, mostly different LIGHTNESS steps plus one single saturated “alarm” color reserved only for Blocked. Worth trying if hue itself is the problem regardless of which hue.',
+      colors: { ok: '#e8e8e8', busy: '#ffd166', blocked: '#ff3b5c', accent: '#4da6ff', muted: '#5a5a5a' }
+    }
+  ];
+
+  var labels = [
+    { key: 'ok',      icon: '✓', text: 'Done / Working' },
+    { key: 'busy',    icon: '⌛︎', text: 'In Review' },
+    { key: 'blocked', icon: '✖', text: 'Blocked' },
+    { key: 'accent',  icon: '◆', text: 'Locked' },
+    { key: 'muted',   icon: '○', text: 'Not Started / Standing by / Parked' }
+  ];
+
+  var sims = [
+    { cls: '', title: 'Normal vision' },
+    { cls: 'sim-protanopia', title: 'Simulated protanopia' },
+    { cls: 'sim-deuteranopia', title: 'Simulated deuteranopia' },
+    { cls: 'sim-tritanopia', title: 'Simulated tritanopia' }
+  ];
+
+  function swatchRowHtml(colors) {
+    return labels.map(function (l) {
+      return '<span class="swatch"><span class="dot" style="background:' + colors[l.key] + '"></span>' + l.text + '</span>';
+    }).join('');
+  }
+
+  function miniLegendHtml(colors) {
+    return labels.map(function (l) {
+      return '<span style="color:' + colors[l.key] + '"><span class="status-icon">' + l.icon + '</span>' + l.text + '</span>';
+    }).join('');
+  }
+
+  var root = document.createElement('div');
+  palettes.forEach(function (p) {
+    var block = document.createElement('div');
+    block.className = 'palette-block';
+    var hexList = labels.map(function (l) { return l.key + ':' + p.colors[l.key]; }).join('  ');
+    var html = '<h2>' + p.name + '</h2><div class="hexes">' + hexList + '</div><p class="intro" style="margin:0 0 0.5rem;">' + p.note + '</p>';
+    sims.forEach(function (sim) {
+      html += '<div class="row-label">' + sim.title + '</div>' +
+        '<div class="swatch-row ' + sim.cls + '">' + swatchRowHtml(p.colors) + '</div>';
+    });
+    html += '<div class="row-label">Legend, as it’ll actually appear on the console</div>' +
+      '<div class="mini-legend">' + miniLegendHtml(p.colors) + '</div>';
+    block.innerHTML = html;
+    root.appendChild(block);
+  });
+  document.body.appendChild(root);
+</script>
+
+</body>
+</html>

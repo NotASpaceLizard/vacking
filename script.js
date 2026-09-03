@@ -39,9 +39,10 @@
       category: 'essentials',
       // S15: 'underwear'/'socks' deliberately removed from this raw
       // literal - they're the two items flagged scalesWithTripLength:true,
-      // generated as N individual rows (not a single fixed item) right
-      // after the slugify pass below, not part of it. Every other item
-      // here stays fixed-quantity, unaffected by trip length.
+      // generated as exactly ONE row each (not N), with a "(count)" label
+      // recomputed on trip-length change, right after the slugify pass
+      // below, not part of it. Every other item here stays fixed-quantity,
+      // unaffected by trip length.
       items: [
         'shirts', 'workout shirts', 'pants',
         'regular shorts', 'workout shorts', 'hoodie', 'sunglasses',
@@ -205,21 +206,35 @@
   // `scalesWithTripLength:true` is never settable through any add-item/
   // promote/custom-list-creation path (S8/S9/S24), regardless of an added
   // item's name; a temp/permanent item literally named "socks" on any list
-  // never scales. Generated as N individual checkable rows (not a quantity
-  // badge) so every existing per-item mechanism (ignore, delete, restore,
-  // purge, bulk controls) applies for free, by construction - same
-  // reasoning S8's original id-scheme separation already established for
-  // temp items, applied here to a different generation trigger.
+  // never scales.
+  //
+  // REDRAFT, 2026-09-02 (stop-the-line PO change request, supersedes the
+  // original N-individual-checkable-rows model): exactly ONE row per base
+  // name at all times, regardless of trip length - id reverts to the plain
+  // `slugify(baseName)` scheme every ordinary PO item already uses (no more
+  // `-N` suffix), rendered label becomes `baseName + ' (' + tripLength +
+  // ')'` (e.g. "underwear (7)"), recomputed via `updateScalingLabels()`
+  // whenever `tripLength` changes - no DOM insertion/removal, no
+  // `list.items` splice, no regenerated row ever. Every existing per-item
+  // mechanism (ignore, delete, restore, purge, bulk controls) still applies
+  // for free, by construction, exactly as it already does for any other
+  // single-instance item - one row now just means the existing boolean
+  // checked-flag covers the whole quantity, same all-or-nothing semantics
+  // every other item already has (PO-resolved: no partial-pack counter).
   var SCALING_BASE_NAMES = ['underwear', 'socks'];
 
-  function scalingItemId(baseName, n) {
-    return slugify(baseName) + '-' + n;
+  function scalingItemId(baseName) {
+    return slugify(baseName);
   }
 
-  function buildScalingItem(baseName, n) {
+  function scalingLabel(baseName) {
+    return baseName + ' (' + tripLength + ')';
+  }
+
+  function buildScalingItem(baseName) {
     return {
-      id: scalingItemId(baseName, n),
-      name: baseName + ' ' + n,
+      id: scalingItemId(baseName),
+      name: scalingLabel(baseName),
       source: 'po',
       scalesWithTripLength: true,
       scalingBase: baseName
@@ -255,20 +270,19 @@
 
   var tripLength = loadTripLength();
 
-  // Inserted at the front of CLOTHES' items array (underwear rows, then
-  // socks rows, then the fixed items) - mirrors the PO's original relative
-  // order (underwear before socks before shirts), just expanded to N rows
-  // each instead of one row each.
+  // Inserted at the front of CLOTHES' items array (underwear row, then
+  // socks row, then the fixed items) - mirrors the PO's original relative
+  // order (underwear before socks before shirts). Exactly one row per base
+  // name, created once here and never removed/regenerated - a trip-length
+  // change only ever calls `updateScalingLabels()` below to relabel these
+  // same two rows in place.
   (function () {
     var clothesList = LISTS.filter(function (l) { return l.id === 'clothes'; })[0];
     if (!clothesList) {
       return;
     }
-    var scalingRows = [];
-    SCALING_BASE_NAMES.forEach(function (baseName) {
-      for (var n = 1; n <= tripLength; n++) {
-        scalingRows.push(buildScalingItem(baseName, n));
-      }
+    var scalingRows = SCALING_BASE_NAMES.map(function (baseName) {
+      return buildScalingItem(baseName);
     });
     clothesList.items = scalingRows.concat(clothesList.items);
   })();
@@ -951,111 +965,53 @@
     }
   }
 
-  // ---- S15: trip-length auto-quantity (grow/shrink CLOTHES' scaling rows) -
-  // Inserts new rows for `baseName` right after the row numbered `afterN`
-  // (the previous highest, before this grow), threading the DOM insertion
-  // point forward one new row at a time so multiple new rows land in
-  // correct N-ascending order immediately after their same-base-name
-  // sibling, not scattered to the end of the whole list. Array insertion
-  // mirrors the DOM insertion at the same position.
-  function insertScalingRowsAfter(clothesList, ul, baseName, afterN, newItems) {
-    var anchorId = scalingItemId(baseName, afterN);
-    var anchorIndex = -1;
-    for (var i = 0; i < clothesList.items.length; i++) {
-      if (clothesList.items[i].id === anchorId) {
-        anchorIndex = i;
-        break;
-      }
-    }
-    var insertAt = anchorIndex === -1 ? 0 : anchorIndex + 1;
-    var rows = itemRowsByListId['clothes'] || {};
-    var anchorRow = rows[anchorId] || null;
-
-    newItems.forEach(function (item) {
-      clothesList.items.splice(insertAt, 0, item);
-      insertAt += 1;
-      if (ul) {
-        var row = createItemRow(clothesList, item);
-        if (anchorRow && anchorRow.nextSibling) {
-          ul.insertBefore(row, anchorRow.nextSibling);
-        } else if (anchorRow) {
-          ul.appendChild(row); // anchorRow was the last child
-        } else {
-          ul.insertBefore(row, ul.firstChild);
-        }
-        anchorRow = row; // next insertion (if any) goes right after THIS new row
-      }
-    });
-  }
-
-  // Applies a new trip-length value - regenerates CLOTHES' scaling rows in
-  // place, no reload. **Shrink reuses `deleteItem`'s exact temp-item-
-  // removal shape** (required per the developer sanity check, not new
-  // logic): splice from `list.items`, remove the `<li>`, delete the
-  // `itemRowsByListId` entry. Storage entries for removed ids (checked/
-  // ignored/deleted/purged) are deliberately left completely untouched -
-  // required, so a later regrow's fresh `createItemRow()` call picks the
-  // persisted state back up by the unchanged id string, not by JS object
-  // identity. **Grow builds new rows via the exact same `createItemRow()`
-  // every other row uses** - correctly derives `hidden` via the shared
-  // `isRowHidden` helper (ignored/deleted/list-deleted all covered), no
-  // parallel scaling-specific construction path that could silently skip
-  // any of that state.
-  function applyTripLength(newLength) {
-    var oldLength = tripLength;
-    if (newLength === oldLength) {
+  // ---- S15: trip-length auto-quantity (relabel CLOTHES' two scaling rows) -
+  // REDRAFT, 2026-09-02: exactly one row per base name exists from init()
+  // onward and is never removed/regenerated (see the injection block above)
+  // - a trip-length change is purely a label update, no DOM insertion/
+  // removal, no `list.items` splice. Rewrites `item.name` directly (so any
+  // future consumer reading the underlying data, not just what's currently
+  // painted, sees the new value) and the existing row's own `.item-name`
+  // span text - same DOM node throughout, never destroyed/recreated.
+  //
+  // Required to end with the same four calls the original (superseded)
+  // grow/shrink implementation already made, for the same reason: an
+  // already-open Ignored/Deleted panel must live-update its own rendered
+  // text immediately, not stay stale until an unrelated action happens to
+  // refresh it (testability review finding, 2026-09-03, folded into this
+  // story's AC). `updateListControlButton`/`updateGlobalControlButton` are
+  // harmless no-ops under this model (a label-only change can never flip
+  // `isListFullyChecked`/`isScopeFullyChecked`, since both read `isChecked`
+  // only, never `item.name`) - kept for parity/cheap-insurance rather than
+  // proving their removal is safe.
+  function updateScalingLabels() {
+    var clothesList = LISTS.filter(function (l) { return l.id === 'clothes'; })[0];
+    if (!clothesList) {
       return;
     }
-    var clothesList = LISTS.filter(function (l) { return l.id === 'clothes'; })[0];
-    if (clothesList) {
-      var section = sectionsByListId['clothes'];
-      var ul = section ? section.querySelector('.items') : null;
-
-      if (newLength < oldLength) {
-        SCALING_BASE_NAMES.forEach(function (baseName) {
-          for (var n = oldLength; n > newLength; n--) {
-            var id = scalingItemId(baseName, n);
-            var idx = -1;
-            for (var i = 0; i < clothesList.items.length; i++) {
-              if (clothesList.items[i].id === id) {
-                idx = i;
-                break;
-              }
-            }
-            if (idx === -1) {
-              continue;
-            }
-            clothesList.items.splice(idx, 1);
-            var rows = itemRowsByListId['clothes'];
-            var row = rows ? rows[id] : null;
-            if (row && row.parentNode) {
-              row.parentNode.removeChild(row);
-            }
-            if (rows) {
-              delete rows[id];
-            }
-          }
-        });
-      } else {
-        SCALING_BASE_NAMES.forEach(function (baseName) {
-          var newItems = [];
-          for (var n = oldLength + 1; n <= newLength; n++) {
-            newItems.push(buildScalingItem(baseName, n));
-          }
-          insertScalingRowsAfter(clothesList, ul, baseName, oldLength, newItems);
-        });
+    var rows = itemRowsByListId['clothes'] || {};
+    SCALING_BASE_NAMES.forEach(function (baseName) {
+      var id = scalingItemId(baseName);
+      var item = null;
+      for (var i = 0; i < clothesList.items.length; i++) {
+        if (clothesList.items[i].id === id) {
+          item = clothesList.items[i];
+          break;
+        }
       }
-    }
+      if (!item) {
+        return;
+      }
+      item.name = scalingLabel(baseName);
+      var row = rows[id];
+      if (row) {
+        var span = row.querySelector('.item-name');
+        if (span) {
+          span.textContent = item.name;
+        }
+      }
+    });
 
-    tripLength = newLength;
-    saveTripLength(tripLength);
-
-    // Same unconditional shape `deleteItem`'s own two branches already end
-    // with - this is what closes the "does shrink need to refresh either
-    // panel" question without a separate AC clause: a shrunk-away row's
-    // stale panel entry gets cleaned up here, by construction, same as
-    // every other mutating action in this app refreshes both panels
-    // unconditionally.
     updateListControlButton('clothes');
     updateGlobalControlButton();
     refreshIgnoredPanel();
@@ -2732,7 +2688,12 @@
         return;
       }
       input.value = String(parsed);
-      applyTripLength(parsed);
+      if (parsed === tripLength) {
+        return;
+      }
+      tripLength = parsed;
+      saveTripLength(tripLength);
+      updateScalingLabels();
     });
     // Same Enter-calls-blur hotfix S16's destination input already
     // established - reuses the `change` handler verbatim rather than

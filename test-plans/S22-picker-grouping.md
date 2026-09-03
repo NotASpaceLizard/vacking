@@ -270,7 +270,7 @@ vacking-tests-s16-formal.js:                   19/19
 vacking-tests-s17.js:                          14/14
 vacking-tests-s18-s20.js:                      27/27
 vacking-tests-tc8.5-fix.js:                     6/6
-vacking-tests-tester-s24-s26-s27-formal.js:    41/41 (1 N/A)
+vacking-tests-tester-s24-s26-s27-formal.js:    40/40 (1 N/A) [corrected 2026-09-03, QA finding R10 - this line had reverted to a mislabeled "41/41" despite the pre-sum breakdown above already correctly using 40; TC24.13 has since been fixed too, making the script's CURRENT total 42/42 (0 N/A) - see test-plans/S24-custom-lists.md]
 vacking-tests-tester-s28-s29-formal.js:        31/31 (3 N/A)
 vacking-tests-tester-s23-formal.js:            20/20
 vacking-tests-tester-s15-formal.js:            26/26

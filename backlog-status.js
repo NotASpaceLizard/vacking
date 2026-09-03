@@ -2,7 +2,7 @@
 // the Orchestrator hand-maintains this from BACKLOG.md's "Priority Queue"
 // section whenever priority or story status actually changes.
 window.BACKLOG_STATUS = {
-  "updatedAt": "2026-09-02T19:56:53Z",
+  "updatedAt": "2026-09-03T16:07:42Z",
   "stories": [
     {
       "rank": 1,
@@ -50,13 +50,73 @@ window.BACKLOG_STATUS = {
       "rank": 6,
       "id": "S15",
       "title": "Trip-length auto-quantity",
-      "status": "Reopened — redraft done (single collapsed row w/ \"(N)\" label), blocked on PO decision: all-or-nothing checkbox vs. new partial-pack counter"
+      "status": "Done — redraft formal pass clean 25/25, 265/265 combined regression"
     },
     {
       "rank": 7,
       "id": "S22",
       "title": "Group the Show/hide lists picker by category",
       "status": "Done — formal pass clean 18/18, 279/279 combined regression"
+    },
+    {
+      "rank": 8,
+      "id": "S37",
+      "title": "Tools panel overflows horizontally on every phone-width viewport",
+      "status": "Done — formal pass clean 17/17 (6/6+6/6+7/7), 300/300 combined regression"
+    },
+    {
+      "rank": 8,
+      "id": "S38",
+      "title": "Checkboxes render ~13x13px, under the WCAG AA tap-target floor",
+      "status": "Done — formal pass clean 17/17 (6/6+6/6+7/7), 300/300 combined regression"
+    },
+    {
+      "rank": 8,
+      "id": "S39",
+      "title": "Renaming a custom list adds further mobile overflow + a hidden-label bug",
+      "status": "Done — formal pass clean 17/17 (6/6+6/6+7/7), 300/300 combined regression"
+    },
+    {
+      "rank": 9,
+      "id": "S30",
+      "title": "Malformed localStorage (\"null\") blanks the entire app on load",
+      "status": "Not Started — AC + testability check locked, ready for implementation"
+    },
+    {
+      "rank": 9,
+      "id": "S31",
+      "title": "Same \"null\"-storage bug via purged-items — breaks Delete/Restore/Ignore for the session",
+      "status": "Not Started — resolved by S30's shared fix, ready for implementation"
+    },
+    {
+      "rank": 9,
+      "id": "S32",
+      "title": "Purge confirmation overpromises recoverability for promoted/custom-list items",
+      "status": "Not Started — wording signed off by PO, ready for implementation"
+    },
+    {
+      "rank": 9,
+      "id": "S33",
+      "title": "Weather-destination race can point the forecast link at the wrong city",
+      "status": "Not Started — scope widened (whole trigger path, not just the link), ready for implementation"
+    },
+    {
+      "rank": 9,
+      "id": "S34",
+      "title": "Custom list can collide with a built-in list's id, orphaning the real list",
+      "status": "Not Started — AC + testability check locked, ready for implementation"
+    },
+    {
+      "rank": 9,
+      "id": "S35",
+      "title": "Emoji/non-Latin-only custom list name collapses to an empty id",
+      "status": "Not Started — AC + testability check locked, ready for implementation"
+    },
+    {
+      "rank": 9,
+      "id": "S36",
+      "title": "Whole-list delete has no confirmation dialog",
+      "status": "Not Started — wording signed off by PO, ready for implementation"
     }
   ]
 };

@@ -1,7 +1,10 @@
 # Test Plan — S25: Rename a custom list I created
 
-**STATUS: Implemented and self-verified by Developer (21/21, 193/193
-regression clean), `In Review` — Tester's formal pass in progress.** Sprint
+**STATUS: DONE — Tester's independent formal pass complete, 22/22 PASS, zero
+defects, 213/213 regression clean at the time (BACKLOG.md shows `Done`).**
+[Doc-sync correction, 2026-09-03, QA finding R9: frozen at "Tester's formal
+pass in progress" despite this file's own Results table already showing a
+completed, passing run — fixed to match the real state.] Sprint
 14, implemented after S23 shipped. AC drafted directly by scrum-master. This
 story's one identified architectural risk (does any code re-derive a list's
 `id` from its current `name`, which would break the frozen-id design) was
@@ -233,7 +236,7 @@ canonical suites clean — `vacking-tests.js` 25/25, `vacking-tests-s13.js`
 12/12, `vacking-tests-s1cr-s21-formal.js` 19/19, `vacking-tests-s16-formal.js`
 19/19, `vacking-tests-s17.js` 14/14, `vacking-tests-s18-s20.js` 27/27,
 `vacking-tests-tc8.5-fix.js` 6/6,
-`vacking-tests-tester-s24-s26-s27-formal.js` 41/41 (1 N/A),
+`vacking-tests-tester-s24-s26-s27-formal.js` 40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - QA finding R10; the sum here already used 40, only the label text was wrong - see test-plans/S24-custom-lists.md for the full reconciliation, incl. the since-landed TC24.13 fix that makes the script's CURRENT total 42/42],
 `vacking-tests-tester-s28-s29-formal.js` 31/31 (3 N/A),
 `vacking-tests-tester-s23-formal.js` 20/20 — **213/213 total, zero
 collateral regression.** No open defects. Ready for `Done`.
@@ -276,7 +279,7 @@ vacking-tests-s16-formal.js:                    19/19
 vacking-tests-s17.js:                           14/14
 vacking-tests-s18-s20.js:                       27/27
 vacking-tests-tc8.5-fix.js:                      6/6
-vacking-tests-tester-s24-s26-s27-formal.js:     41/41 (1 N/A)
+vacking-tests-tester-s24-s26-s27-formal.js:     40/40 (1 N/A) [corrected 2026-09-03 from a mislabeled "41/41" - QA finding R10; the sum here already used 40, only the label text was wrong - see test-plans/S24-custom-lists.md for the full reconciliation, incl. the since-landed TC24.13 fix that makes the script's CURRENT total 42/42]
 vacking-tests-tester-s28-s29-formal.js:         31/31 (3 N/A)
 vacking-tests-tester-s23-formal.js:             20/20
 TOTAL:                                         213/213, zero failures

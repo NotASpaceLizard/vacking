@@ -1,6 +1,9 @@
 # Test Plan — S14: Home-screen manifest + suitcase icon
 
-**STATUS: DRAFT — testability review in progress, NOT finalized.** New story,
+**STATUS: DONE — formally executed 2026-08-26, PASS (8/8 test cases), zero
+defects.** [Doc-sync correction, 2026-09-03, QA finding R9: frozen at
+"testability review in progress, NOT finalized" despite a completed,
+passing Results table below — fixed to match the real state.] New story,
 sprint 4. AC below is already concrete on the values that matter (exact emoji,
 exact `#1a1a1a` color, which link tags are required), so most test cases are
 fully specified from the AC alone; a couple of schema-level details are marked

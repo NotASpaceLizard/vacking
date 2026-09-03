@@ -1,7 +1,12 @@
 # Test Plan — S26: Visible confirmation for weather-engine changes
 
-**STATUS: DRAFT — testability review only, pending developer sanity check +
-implementation.** Sprint 12 (recommended, not yet locked). Requested with the
+**STATUS: DONE — Tester's independent formal pass complete, 18/19 PASS then
+19/19 after Developer's TC26.12 fix + Tester's re-verification, zero open
+defects (BACKLOG.md shows `Done`).** [Doc-sync correction, 2026-09-03, QA
+finding R9: frozen at "testability review only, pending developer sanity
+check + implementation" despite this file's own Defect/re-verification
+sections already showing a completed, fixed, passing outcome — fixed to
+match the real state.] Sprint 12 (recommended, not yet locked). Requested with the
 same rigor as prior batches — a direct follow-on to S16, touching its
 already-shipped `dismissedWeatherLists`/`setListVisible` mechanics directly.
 
@@ -206,8 +211,9 @@ defect, not a test-script artifact, confirmed via root-cause tracing against
 (`c:\tmp\pw-test\diag-tc26-12.js`). Developer fixed it same-day; Tester
 independently re-verified via the same diagnostic script (dialog count now
 correctly advances 1→2 at exactly the previously-stuck step) and a full
-re-run of all 41 test cases across S24/S26/S27 (41/41 PASS, 1 N/A), not
-taken on Developer's self-verification report alone. **S26 is now clear to
+re-run of all 42 test cases across S24/S26/S27 (40/40 PASS, 1 N/A at the
+time — see the correction note near this file's raw-output section below),
+not taken on Developer's self-verification report alone. **S26 is now clear to
 move from `In Review` to `Done`** — reported to Developer, Scrum Master, and
 main.
 
@@ -295,9 +301,9 @@ Scoped entirely to the removal-prompt eligibility check;
   TC26.10's own re-prompt-suppression mechanic engaging for the same
   destination after step 3's decline, not a new bug; confirmed this is the
   expected interaction, not assumed.
-- Re-ran the full independent 41-test-case formal script
-  (`vacking-tests-tester-s24-s26-s27-formal.js`) unmodified: **41/41 PASS (1
-  N/A)** — TC26.12 now passes, and critically, every other TC Developer's fix
+- Re-ran the full independent formal script
+  (`vacking-tests-tester-s24-s26-s27-formal.js`) unmodified: **40/40 PASS (1
+  N/A at the time — see correction note below)** — TC26.12 now passes, and critically, every other TC Developer's fix
   could plausibly have disturbed (TC26.7 manual-check exclusion, TC26.10
   same-destination suppression, TC26.11 manual-recheck clearing, TC26.13
   cross-destination independence, TC26.19 toast-spam) still passes
@@ -372,11 +378,25 @@ dialogs after step 5: 2 ["No rain in the forecast for Destination A. Remove Rain
 ```
 
 `node vacking-tests-tester-s24-s26-s27-formal.js`, unmodified, full re-run —
-**41/41 PASS (1 N/A)**, TC26.12 included:
+**40/40 PASS (1 N/A)**, TC26.12 included:
 
 ```
 ===== TOTAL: 41/41 PASS (1 N/A/not-applicable) =====
 ```
+
+**Arithmetic-error correction, 2026-09-03 (QA finding R10):** the raw output
+block directly above is left exactly as the script printed it at the time —
+a verbatim historical record, not edited. But citing it elsewhere in this
+file as "41/41 PASS (1 N/A)" was a real mislabeling, self-contradictory on
+its face (41 total minus 1 N/A leaves at most 40 possible passes), and the
+regression-baseline sums this same session's other files actually computed
+all silently used 40, not 41 — the label and the arithmetic never agreed.
+Narrative citations above corrected to "40/40 (1 N/A)," the number that was
+actually true and actually summed at the time. This has since become moot
+for the script's *current* state — TC24.13 (a different story's TC, S24's)
+was fixed 2026-09-03, making the script's real current total **42/42 (0
+N/A)** — see `test-plans/S24-custom-lists.md` for the full reconciliation.
+Any *new* citation of this script going forward should read 42/42.
 
 **Regression-citation convention, designated 2026-09-02 (Tester, resolving a
 149-vs-160 regression-count discrepancy investigation — see TEAM_LOG.md):**

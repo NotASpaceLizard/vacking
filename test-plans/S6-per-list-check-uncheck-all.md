@@ -1,7 +1,11 @@
 # Test Plan — S6: Per-list select-all/deselect-all (dynamic single control)
 
-**STATUS: DRAFT, AC-level questions resolved — awaiting implementation.** This
-supersedes the original two-button version of this test plan (that version's
+**STATUS: DONE — formally executed 2026-08-26, PASS (10/10 test cases), zero
+defects.** [Doc-sync correction, 2026-09-03, QA finding R9: this line was
+frozen at "awaiting implementation" despite the Results table below showing
+a completed, passing run — same shape of bug as S21's own already-fixed
+case, fixed here to match the real state.] This supersedes the original
+two-button version of this test plan (that version's
 evidence — 8/8 pass under the original AC — stays on record in `SPRINT_LOG.md`'s
 sprint 2 entry, not reproduced here, since the AC it tested no longer exists).
 Fresh testability pass, same rigor as an original story, per scrum-master's

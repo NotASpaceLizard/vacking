@@ -1,7 +1,11 @@
 # Test Plan — S8: Add a temporary (session-only) item
 
-**STATUS: FINALIZED — selectors confirmed against developer's self-verified
-build (2026-08-26); formal Playwright execution not yet run.** All prior `[OPEN]`
+**STATUS: DONE — formally executed and re-verified 2026-08-26, 10/10 PASS
+(one real defect, TC8.5, found, fixed, and re-verified — see below), zero
+open defects.** [Doc-sync correction, 2026-09-03, QA finding R9: frozen at
+"formal Playwright execution not yet run" despite this file's own
+re-verification section already showing a completed, passing outcome —
+fixed to match the real state.] All prior `[OPEN]`
 items resolved during sprint 5's sanity check + developer's implementation
 report. Concrete markup: `details.packing-list[data-list-id="<id>"]
 .add-item-form` — a `<form>` with `input[type="text"]` + `button[type="submit"]`
