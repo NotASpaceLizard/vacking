@@ -1,6 +1,10 @@
 # Test Plan — S31: Survive a corrupted purged-items storage value
 
-**STATUS: DRAFT — testability review only, pending implementation.** New
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-03, 7/7 PASS, zero defects.** Resolved in the same commit as S30
+via the shared `parseStoredObject()` helper. Full raw output + regression
+baseline consolidated in `test-plans/S36-list-delete-confirm.md`'s Commands
+section. New
 story, 2026-09-03, from QA's first sweep (finding R2). Deliberately kept as
 its own story from S30 per the PO's explicit "queue all 7 findings"
 instruction, even though the two share a root cause and a fix — see S30's
@@ -79,22 +83,26 @@ validating the loaded shape.
 | TC31.6 | The shared `parseStoredObject()` helper (built for S30) is actually exercised here too, not just assumed covered | Confirm directly (via a fresh page evaluate reading the loaded value's shape after a corrupted-then-fixed load) that `loadPurgedState()`'s own return value is a plain object | A plain object (e.g. `{}`), not `null` — same assertion style as S30's TC30.1-30.3, applied to this story's own loader |
 | TC31.7 | No console/pageerror across every scenario above in one session | Exercise TC31.1-31.5's setups in one session | None |
 
-## Results
+## Results (executed 2026-09-03)
 
-| AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
-|------|-----------|----------------|----------|--------|-----------|
-| - | TC31.1-TC31.7 | Pending — not yet implemented | | | |
+| AC # | Test Case | Expected | Actual | Pass/Fail |
+|------|-----------|----------|--------|-----------|
+| - | TC31.1 | Corrupted purge key doesn't blank page on load | 11 sections, 0 errors | PASS |
+| - | TC31.2 | Delete on an item with corrupted purge key | 0 errors, mutation confirmed | PASS |
+| - | TC31.3 | Ignore (2nd trigger path) with corrupted purge key | 0 errors, mutation confirmed | PASS |
+| - | TC31.4 | 3 sequential mutating actions | 0 errors across all | PASS |
+| - | TC31.5 | Valid purge key round-trip unaffected (S29 regression) | confirmed | PASS |
+| - | TC31.6 | Shared `parseStoredObject()` genuinely exercised here | confirmed | PASS |
+| - | TC31.7 | 0 console/pageerror | none | PASS |
 
-**Overall verdict:** Not yet executed — testability review complete, all 7
-test cases have firm, unambiguous expected values. Developer's sanity-check
-finding (this story resolves for free in the same commit as S30's shared
-helper) independently re-confirmed by tracing the call chain, not taken on
-that report alone. One real broadening added beyond the row's own single
-named example: exercising a second, structurally different trigger path
-(Ignore, not just Delete) so the fix's correctness isn't inferred from one
-lucky case. No AC-level ambiguity found. No blockers to implementation
-starting.
+**Result: 7/7 PASS, zero defects.** Independent script (same file as S30):
+`c:\tmp\pw-test\vacking-tests-tester-s30-s36-formal.js`. Confirms the fix
+resolves for free in the same commit as S30, via a second, structurally
+different trigger (Ignore) not just Delete, and confirms S29's own
+already-proven purge round-trip is completely unaffected by the new
+shape-guard. Ready for `Done`. Full raw output + regression baseline in
+`test-plans/S36-list-delete-confirm.md`'s Commands section.
 
 ## Commands run and output
 
-(To be filled in at execution time — no build exists yet.)
+See `test-plans/S36-list-delete-confirm.md`'s Commands section.

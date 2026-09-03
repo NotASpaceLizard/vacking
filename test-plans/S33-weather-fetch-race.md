@@ -1,6 +1,12 @@
 # Test Plan — S33: Weather effects must never apply a stale destination's result
 
-**STATUS: DRAFT — testability review only, pending implementation.** New
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-03, 7/7 PASS, zero defects.** Implemented via a module-level
+`weatherFetchGeneration` counter, threaded through `geocodeDestination()`
+and checked again in `runWeatherFetch()`'s own final `.then()`/`.catch()`
+before either the link-update or the trigger-evaluation side effect. Full
+raw output + regression baseline consolidated in
+`test-plans/S36-list-delete-confirm.md`'s Commands section. New
 story, 2026-09-03, from QA's first sweep (finding R6). AC drafted directly
 in BACKLOG.md, then genuinely **widened by Developer's sanity check** the
 same day — see "Scope widening" below, reviewed against the widened row
@@ -88,22 +94,30 @@ plan already established (delayed vs. instant response timing via
 | TC33.6 | Regression: S16's Cold/Snow mutual-suppression is unaffected by the new guard | Mock a destination that's both cold and snowy (S16's existing suppression case) through the same fetch path this fix touches | Snow triggers, Cold is suppressed — identical to S16's own already-proven TC16.6, confirming the new guard doesn't interfere with unrelated trigger-evaluation logic |
 | TC33.7 | No console/pageerror across all race/non-race scenarios above in one session | Exercise TC33.1-33.4/33.6 in one session | None |
 
-## Results
+## Results (executed 2026-09-03)
 
-| AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
-|------|-----------|----------------|----------|--------|-----------|
-| - | TC33.1-TC33.7 | Pending — not yet implemented | | | |
+| AC # | Test Case | Expected | Actual | Pass/Fail |
+|------|-----------|----------|--------|-----------|
+| - | TC33.1 | Link never lands on a stale destination (slow-then-fast race) | fresher (Fastville) coords confirmed | PASS |
+| - | TC33.2 | Stale auto-show doesn't land after a fresher one's | Rain correctly stays unchecked | PASS |
+| - | TC33.3 | Stale removal-prompt doesn't fire after a fresher one's | exactly 1 dialog, reflecting only the fresher result | PASS |
+| - | TC33.4 | Genuinely slow single fetch (no race) still resolves | link + auto-show both correct | PASS |
+| - | TC33.5 `[informational]` | Link/trigger-evaluation timing | recorded, not gated | PASS |
+| - | TC33.6 | Cold/Snow suppression regression | confirmed | PASS |
+| - | TC33.7 | 0 console/pageerror | none | PASS |
 
-**Overall verdict:** Not yet executed — testability review complete, all 7
-test cases have firm, unambiguous expected values (TC33.5 is deliberately
-informational, not a pass/fail gate, since the AC doesn't dictate that
-specific timing). Developer's scope-widening finding independently
-re-confirmed by tracing the actual call chain, not taken on that report
-alone — the testability check covers the widened scope (toast/auto-show/
-removal-prompt), not just the originally-reported link symptom. No
-AC-level ambiguity found needing escalation. No blockers to implementation
-starting.
+**Result: 7/7 PASS, zero defects.** Independent script (same file as
+S30-S32): `c:\tmp\pw-test\vacking-tests-tester-s30-s36-formal.js`, using a
+race-safe mocking pattern (one long-lived `page.route()` per URL driven by
+a mutable state object, rather than repeated `route()`/`unroute()` calls —
+the latter crashed with "Route is already handled" on a still-in-flight
+delayed handler, a genuine test-script bug caught and fixed before this
+became the final approach, not a product issue). Covers the full widened
+scope (link, toast/auto-show, removal-prompt) via 3 independent race
+scenarios, plus a non-racing slow-fetch control and the Cold/Snow
+suppression regression. Ready for `Done`. Full raw output + regression
+baseline in `test-plans/S36-list-delete-confirm.md`'s Commands section.
 
 ## Commands run and output
 
-(To be filled in at execution time — no build exists yet.)
+See `test-plans/S36-list-delete-confirm.md`'s Commands section.

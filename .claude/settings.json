@@ -5,6 +5,7 @@
       "Bash(npm *)",
       "Bash(npx *)",
       "Bash(node *)",
+      "Bash(node -e *)",
       "Write",
       "Edit",
       "Bash(gh --version)",

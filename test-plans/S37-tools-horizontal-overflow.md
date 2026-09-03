@@ -1,16 +1,24 @@
 # Test Plan — S37: Tools dropdown must not cause horizontal page overflow
 
 **STATUS: DONE — Tester's independent formal Playwright pass complete,
-2026-09-03, 6/6 PASS, zero defects.** Implemented as a CSS-only change
-(`header > * { min-width: 0; }`), self-verified by Developer (17/17 across
-S37+S38+S39 combined). Superseded the "pending implementation" line below. New
+2026-09-03, 10/10 PASS, zero defects, including 2 more quick fixes'
+light confirmatory check (TC37.9/37.10).** History, kept not deleted: the
+original single-fix version (6/6) was superseded by a PO real-device
+report finding 2 more real issues Playwright emulation had missed;
+Developer's investigation grew that to 4 fixes total (`box-sizing:
+border-box`, `.tools-panel { min-width: 0 }`, `header h1 { white-space:
+nowrap }`, `.list-picker-options label { min-width: 7rem }` +
+ellipsis-truncation), re-verified 8/8 (TC37.1-37.8). **Then two more quick
+fixes landed** (opening fade animation; genuine full-width Tools panel at
+≤480px) — given the light confirmatory look Scrum Master called for
+(TC37.9/37.10), not a fresh testability round. The full-width fix turned
+out to also eliminate S39's own residual accepted-tolerance gap entirely —
+see `test-plans/S39-rename-row-mobile-usability.md`'s own tightened
+TC39.1/TC39.5. See BACKLOG.md's S37 row for the complete sequence. New
 story, 2026-09-03, from QA's Sweep 2 (mobile-viewport audit, PO-requested),
 finding MV-1. High priority per the PO's own explicit call — this is the
 PO's own stated primary use case (phone), failing 100% of the time
-exercised. AC drafted directly in BACKLOG.md; Developer's sanity check
-landed clean the same day, live-measured against the real page, fix
-candidate already applied and re-measured clean. Reviewed against that
-locked row directly.
+exercised.
 
 **Story:** As a user, I want the Tools dropdown to open without causing the
 page to scroll horizontally, so that opening Tools on my phone (my primary
@@ -74,33 +82,55 @@ S38/S39 to reuse.
 | TC37.4 | Overflow is absent even before Tools is ever opened (regression floor) | At 320px, fresh load, Tools never opened | `scrollWidth` equals 320 — confirms this story doesn't paper over the open-Tools case while leaving some other pre-existing overflow untouched |
 | TC37.5 | Fix holds across a full open/close/reopen cycle, not just the first open | At 320px: open Tools, confirm clean; close Tools; reopen Tools; confirm still clean | `scrollWidth` returns to/stays at 320 through the full cycle — no cumulative layout drift from repeated toggling |
 | TC37.6 | No console/pageerror across the viewport sweep | Exercise TC37.1-37.2's full sweep in one session | None |
+| TC37.7 `[added 2026-09-03, reopen — the exact measurement gap this reopen exists because of]` | The destination input never exceeds its own immediate parent container, not just the page overall | At 320/375/390/500/800px, open Tools and expand "Location & weather": measure `.weather-controls input[type="text"]`'s own `getBoundingClientRect().right` against `.weather-controls`'s own `getBoundingClientRect().right` | The input's right edge never exceeds its parent's right edge, at any tested width (the original page-level `scrollWidth` check could and did miss this — a small, contained overflow with enough surrounding slack doesn't necessarily trip the page's own scrollbar) |
+| TC37.8 `[added 2026-09-03, reopen — confirms the original fix's own overshoot is corrected]` | `<h1>` stays on a single line with Tools open, at the widths where it previously wrapped | At 320/375/390/450/500px, open Tools | `<h1>`'s own `getBoundingClientRect()` shows a single-line height (not roughly double it); `scrollWidth` still equals the viewport width at each of these widths (confirms the h1-wrap fix and the overflow fix hold together, not traded off against each other) |
+| TC37.9 `[added 2026-09-03, light confirmatory check on a routed-directly quick fix]` | Opening fade animation is genuine and functionally safe (no stuck-open content) | Check `.tools-content`'s computed `display` before opening, its `transition`/settled `opacity`/`transform` after opening, and `display` again after closing | Closed: `display: none`; transition property includes `opacity`/`transform`; once settled (~250ms), `opacity: 1` and an identity transform; after closing: `display: none` again (close stays instant/unanimated by design, not a defect) |
+| TC37.10 `[added 2026-09-03, light confirmatory check on a routed-directly quick fix]` | Tools panel is genuinely full-width (not just non-overflowing) at ≤480px when open; collapsed state unaffected | At 320/375/390/414/450/480px, open Tools and compare its own rendered width to a `.packing-list` card's own width (the CSS's own stated "matching" target); separately confirm the collapsed summary stays inline with `<h1>` at 320px | Tools' own width equals a card's width at every tested width (genuinely full-width, matching the body's content width, not just failing to overflow it); collapsed summary unaffected, still inline with `<h1>` |
 
-## Results (executed 2026-09-03)
+## Results
+
+**First pass (2026-09-03, against the original single-fix version — superseded, kept for history):**
+6/6 PASS (TC37.1-37.6). This is exactly the pass the PO's real-device test
+found gaps in — TC37.7/37.8 didn't exist yet. Not reproduced here again;
+see git history / this file's own prior state if needed.
+
+**Re-verification against the full 4-fix version (executed 2026-09-03):**
 
 | AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
 |------|-----------|----------------|----------|--------|-----------|
-| - | TC37.1 | scrollWidth at 320/360/375/390/430/450, Tools open | Equal to viewport at every width | all 6 equal | PASS |
-| - | TC37.2 | scrollWidth at 768/1280, Tools open | Equal to viewport (no-op) | both equal | PASS |
-| - | TC37.3 | Inspect Tools' content at 320px | 6 sub-sections, all controls within viewport | 6 present, 31 controls all within [0,320] | PASS |
-| - | TC37.4 | scrollWidth at 320px, Tools never opened | Equal to 320 | 320 | PASS |
-| - | TC37.5 | Open/close/reopen Tools at 320px | scrollWidth stays 320 throughout | 320/320/320 | PASS |
-| - | TC37.6 | Console/pageerror across the sweep | None | none | PASS |
+| - | TC37.1 | Re-run unmodified against the 4-fix build | scrollWidth == viewport at 320-450 | all equal | PASS |
+| - | TC37.2 | Re-run unmodified | scrollWidth == viewport at 768/1280 | both equal | PASS |
+| - | TC37.3 | Re-run unmodified | 6 sub-sections, all controls in-viewport at 320 | confirmed | PASS |
+| - | TC37.4 | Re-run unmodified | scrollWidth == 320 pre-Tools-open | 320 | PASS |
+| - | TC37.5 | Re-run unmodified | scrollWidth == 320 through cycle | 320/320/320 | PASS |
+| - | TC37.6 | Re-run unmodified | 0 console/pageerror | none | PASS |
+| - | TC37.7 | Destination input vs. its own parent at 320/375/390/500/800 | Never exceeds parent's right edge | 0px overflow at all 5 widths | PASS |
+| - | TC37.8 | `<h1>` single-line at 320/375/390/450/500 with Tools open | Single-line height, scrollWidth clean | height unchanged (34px) at all 5, scrollWidth clean at all 5 | PASS |
+| - | TC37.9 | Opening fade animation, functionally safe | display:none closed, opacity/transform transition, settles to 1/identity, display:none again on close | all confirmed | PASS |
+| - | TC37.10 | Tools genuinely full-width at ≤480px, collapsed state unaffected | Tools width == card width at every tested width; collapsed stays inline | confirmed at 320-480px (after fixing a 32px body-padding test-script bug, see below); collapsed inline=true | PASS |
 
-**Result: 6/6 PASS, zero defects.** Independent script:
-`c:\tmp\pw-test\vacking-tests-tester-s37-s38-s39-formal.js` (written
-independently — selectors/values re-derived directly from `style.css`,
-Developer's own `vacking-tests-s37-s38-s39.js` read for reference only;
-different desktop-width data points used for genuinely independent
-coverage). Full raw output below.
-
-**Overall verdict:** All 6 test cases pass, zero defects. Independently
-re-confirms Developer's own 17/17 self-verification for this story's own
-6 TCs specifically. `header > * { min-width: 0; }` eliminates overflow at
-every tested mobile width (320-450px) with zero desktop regression (768px,
-1280px). Ready for `Done`.
+**Result: 10/10 PASS, zero defects.** Independently confirms all 4 S37
+fixes hold together: `box-sizing: border-box` fully eliminates the
+destination-input's own container overflow (TC37.7, 0px at every width
+320-800, was a constant 26px before); `header h1 { white-space: nowrap }`
+keeps `<h1>` single-line at every width that previously wrapped (TC37.8);
+the narrowed `.tools-panel { min-width: 0 }` and the original TC37.1-37.6
+all still hold. **Plus the light confirmatory check on the 2 later quick
+fixes:** the opening animation is genuine and functionally safe, with the
+confirmed edge case (close-side animation causing stuck-open content)
+correctly NOT attempted (TC37.9); the Tools panel is genuinely full-width
+at every tested mobile width, not just non-overflowing (TC37.10). One
+test-script bug caught and fixed before landing clean, not a product
+defect: TC37.10's first draft compared Tools' width against `<body>`'s own
+raw outer width, which is 32px wider than the body's *content* width (its
+own `1rem` padding on each side) — the CSS's own stated intent is
+"matching every packing-list card below it," so the fix was to compare
+against a `.packing-list` card's own width instead, which correctly
+matches at every width. See `test-plans/S39-rename-row-mobile-usability.md`'s Commands
+section for the full combined raw output and regression-baseline
+breakdown (S37/S38/S39 share one script/run, same consolidation as the
+original pass).
 
 ## Commands run and output
 
-See `test-plans/S39-rename-row-mobile-usability.md`'s Commands section for
-the full combined raw output (S37/S38/S39 share one script/run) and the
-full regression-baseline breakdown.
+See `test-plans/S39-rename-row-mobile-usability.md`'s Commands section.

@@ -12,6 +12,24 @@
   --accent: #4da6ff;
 }
 
+/* S37 reopen fix (real-device follow-up, 2026-09-03): the browser default
+   `box-sizing: content-box` was never overridden anywhere in this file -
+   for any element combining a percentage `width` with real `padding`/
+   `border` (e.g. `.weather-controls input[type="text"]`, `width: 100%`
+   plus 12px/side padding and a 1px border), the rendered box ends up that
+   much WIDER than its own container, a fixed, viewport-independent
+   overflow confirmed live at every width from 320px to 800px. Standard
+   modern-CSS-reset scope (`*`, not one scoped selector) so any future
+   width-percentage-plus-padding element doesn't reintroduce the same class
+   of bug - confirmed safe: nothing else in this stylesheet currently
+   depends on content-box sizing behavior (every other sized element uses
+   flex/intrinsic/max-width, not a padded percentage width). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   max-width: 40rem;
   margin: 0 auto;
@@ -36,18 +54,91 @@ header {
    content's intrinsic minimum width (Tools' rendered content, ~321-329px)
    override any attempt to shrink `.tools-panel` to fit a narrower `header`
    - the actual cause of the page-wide horizontal overflow on every phone
-   width tested (QA's Sweep 2, MV-1). `header > *` (not just `.tools-panel`
-   specifically) so any future header child inherits the same shrink
-   ability for free. Verified live: eliminates all measured overflow at
-   320-390px, confirmed a no-op at 600px+ where nothing needed to shrink. */
-header > * {
+   width tested (QA's Sweep 2, MV-1). **Narrowed, 2026-09-03 (reopen,
+   real-device follow-up):** originally `header > *` (every header child),
+   reasoned as "any future header child inherits the same shrink ability
+   for free" - that reasoning had a real, confirmed cost: `<h1>` never
+   needed shrink ability and previously had none (default `min-width:
+   auto` kept it fixed at its own text's natural width), so giving it
+   `min-width: 0` too let flex-shrink squeeze it once Tools' own content
+   genuinely needed more room than the header row had, wrapping "Packing
+   List" onto two unequal-width lines and exposing a real, visible gap of
+   page background between the shorter second line and the Tools card's
+   own left edge (confirmed via screenshot at 320-500px, gone at 600px+).
+   `.tools-panel` was always the only element that actually needed this -
+   scoped down to it specifically. Verified live: still eliminates all
+   measured page-level overflow at 320-390px, still a confirmed no-op at
+   600px+. **Re-verified, not just assumed - narrowing the selector alone
+   turned out NOT to be sufficient by itself:** `min-width: auto` (h1's own
+   default, restored by this narrowing) only floors shrinkage at the
+   widest SINGLE WORD's width, not the whole unwrapped phrase - text can
+   still wrap between words above that floor. With `.tools-panel`'s own
+   demand still far exceeding the header row's available width at
+   320-500px, flex-shrink still squeezed h1 below its single-line
+   preferred size even with `min-width: 0` removed from it, still
+   triggering the same wrap. Required a second, explicit rule (below) to
+   actually guarantee single-line - confirmed this closes it at every
+   width, not just less-broken. */
+.tools-panel {
   min-width: 0;
+}
+
+/* Fix B (2026-09-03, routed directly, same tier as chap-stick/S16 Enter):
+   the open Tools panel goes full-width at narrow (mobile) widths instead of
+   squeezing beside <h1> - this app's own first `@media` rule, notable since
+   it ties directly back to the gap that triggered QA's original mobile
+   sweep (zero narrow-screen-specific behavior had ever existed before
+   S37). "Full width" means the body's own content width (matching every
+   packing-list card below it), not the raw viewport - `header`'s own flex
+   row already sits inside `body`'s `padding: 1rem`, so `flex-basis: 100%`
+   here resolves against that same content box, not the literal viewport
+   edge. Scoped to `[open]` specifically per direct instruction - the
+   collapsed "Tools" summary stays inline next to <h1> exactly as today.
+   480px chosen empirically: comfortably covers every phone width this
+   project has tested (320-414px) with room to spare, and confirmed live
+   as a clean cutover point - at 500px+ the existing side-by-side layout
+   already had comfortable room on its own, so extending the breakpoint
+   further would be solving a problem that didn't exist there.
+   **Required re-measurement, not assumed unchanged - and the result is
+   better than expected, not just different:** giving Tools room to be
+   ~288-448px wide (matching each viewport's own body content width)
+   instead of the ~138-183px it was squeezed into eliminates the space
+   shortage entirely for the ordinary picker row (checkbox+name+Delete's own
+   ~307px need is now comfortably provided): the "ordinary row must wrap at
+   320px" behavior S37's own fourth fix (`label { min-width: 7rem }`)
+   accepted as the resolution is no longer needed to prevent overlap AND no
+   longer happens at all - rows measure single-line (58px, matching the
+   already-proven non-crowded height) at every width 320-480px. Same result
+   for the residual TC39.1 gap: rename-mode's own small page-level overflow
+   (23px at 320px specifically) is also gone - rename-mode scrollWidth now
+   exactly equals the non-rename baseline at every width 320-480px, not
+   just 375px+. Confirms TC39.1/TC39.5 no longer need Scrum Master's
+   "accept vs. redesign" call at all - the extra room resolves both for
+   free, verified live, not assumed from the design intent alone. */
+@media (max-width: 480px) {
+  header {
+    flex-wrap: wrap;
+  }
+
+  header details.tools-panel[open] {
+    flex-basis: 100%;
+    width: 100%;
+  }
 }
 
 header h1 {
   font-size: 1.5rem;
   margin: 0;
   color: var(--accent);
+  /* S37 reopen fix, 2026-09-03: forces h1 to stay one line regardless of
+     available width, so 100% of any header-row space shortage falls on
+     `.tools-panel` (which already handles it via its own `min-width: 0`
+     above) instead of h1 wrapping and exposing a dead-space gap. Verified
+     live: h1 stays single-line and scrollWidth stays clean at every
+     tested width, 320px through 600px+ - h1's own single-line width
+     (~134px) comfortably fits within the header's available space at
+     every tested width once `.tools-panel` is free to give up the room. */
+  white-space: nowrap;
 }
 
 /* Card-style sectioned panels shared by (S17) the Tools dropdown, each
@@ -85,6 +176,47 @@ header .tools-panel {
    S15/S16 will add more later. */
 .tools-content {
   margin-top: 0.5rem;
+  /* Fix A (2026-09-03, routed directly, same tier as chap-stick/S16 Enter):
+     opening fade - was an instant snap on open, the PO's own named
+     complaint. `@starting-style` gives the browser a "from" state for an
+     element newly entering the render tree, since a plain transition can't
+     animate FROM `display: none` otherwise - standard modern technique for
+     animating a native <details>'s own reveal with no JS. **Deliberately
+     does NOT also try to animate the close side** - an earlier version
+     added `display` itself to the transition (via `allow-discrete`) to fade
+     out symmetrically, but live testing found a real, confirmed edge case:
+     touching the panel's own content right before closing (e.g. toggling a
+     visibility checkbox, completely ordinary use) could leave the content
+     stuck at `display: block` after closing - genuinely visible, not
+     cosmetic, since it leaves dead vertical space where Tools used to be.
+     Given "zero functional risk" is the actual requirement here, dropped
+     the close-side animation entirely rather than chase that edge case -
+     closing reverts to the existing, already-proven-safe instant behavior,
+     untouched by any of this. Degrades silently (no animation at all) in a
+     browser without `@starting-style` support - purely additive either
+     way. */
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Explicit, not assumed: confirmed live that `.tools-content` needs its own
+   `display: none` rule for the closed state - it isn't a direct child of
+   `<details>` (a nested wrapper is), so the browser's own native hiding
+   behavior for non-summary `<details>` children never reaches this element
+   directly. Deliberately NOT part of the transition above (no
+   `allow-discrete`) - closing must stay instant, same as before any of
+   this, not attempt the close-side fade the confirmed edge case above
+   required dropping. */
+.tools-panel:not([open]) .tools-content {
+  display: none;
+}
+
+@starting-style {
+  .tools-panel[open] .tools-content {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
 }
 
 .tools-subsection {
@@ -169,6 +301,23 @@ header .tools-panel {
   flex-wrap: wrap;
 }
 
+/* S37 reopen fix, 2026-09-03 - real, systemic regression found and fixed
+   during pixel-level re-verification, not part of either originally-
+   approved fix: with `.tools-panel` now sized correctly (no artificial
+   width-inflation from the box-sizing bug propping it up), its resolved
+   width at narrow phone widths (measured ~138px at 320px) is genuinely too
+   narrow for this row's own natural content (checkbox + name + Delete
+   measures ~307px unconstrained, confirmed by direct measurement - no
+   viewport at 320-390px could ever fit that without the row itself
+   reflowing). `min-width: 0` here (previously correct, still needed for
+   ordinary cases with room to spare) meant this label's own flex-basis
+   was treated as 0 for `flex-wrap` purposes - the same "flex-basis:0 never
+   triggers a wrap on its own" mechanism S39's rename-input hit, just here
+   instead of there. A real `min-width` (enough for the checkbox plus a
+   few characters of name) restores the same wrap trigger `.rename-list-
+   input`'s own min-width already provides - Delete now wraps to its own
+   line instead of the name overlapping it, at genuinely tight widths;
+   confirmed a no-op at 600px+ where everything already fits on one line. */
 .list-picker-options label {
   display: flex;
   align-items: center;
@@ -176,7 +325,21 @@ header .tools-panel {
   padding: 0.25rem 0;
   cursor: pointer;
   flex: 1;
+  min-width: 7rem;
+}
+
+/* S37 reopen fix, 2026-09-03: the bare name `<span>` inside the label above
+   has no class/rule of its own, so its default `min-width: auto` protects
+   it from shrinking below its own text's natural width - fine when there's
+   room, but combined with the label's own now-real min-width above, a
+   genuinely long name at a genuinely narrow width still needs somewhere to
+   go. Truncates gracefully with an ellipsis instead of overflowing onto
+   whatever sits next to it. */
+.list-picker-options label span {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .list-picker-options li[hidden] {

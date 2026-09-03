@@ -1,6 +1,12 @@
 # Test Plan — S30: Survive a corrupted state/ignored/deleted storage value
 
-**STATUS: DRAFT — testability review only, pending implementation.** New
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-03, 8/8 PASS, zero defects.** Implemented via a shared
+`parseStoredObject()` helper wired into `loadState`/`loadIgnoredState`/
+`loadDeletedState` (this row) and `loadPurgedState` (S31, same commit).
+Full raw output + regression baseline consolidated in
+`test-plans/S36-list-delete-confirm.md`'s Commands section (all 7 of this
+batch share one script/run). New
 story, 2026-09-03, from QA's first sweep (finding R1). AC drafted directly
 in BACKLOG.md; Developer's sanity check landed clean the same day (narrowed
 scope to exactly 4 vulnerable loaders, confirmed the other 5 already safe,
@@ -91,23 +97,31 @@ pure DOM/storage interaction.
 | TC30.7 | The 5 already-safe loaders are not accidentally affected by the new shared helper | Seed `packing-visible-lists-v1`, `packing-deleted-lists-v1`, `packing-list-delete-swept-items-v1` each with a corrupted non-array value (e.g. `"null"`); separately seed `packing-custom-lists-v1`/`packing-permanent-items-v1` the same way; reload each case | Each of these 5 keys' own already-existing fallback behavior (documented in their own stories' test plans) is completely unchanged — confirms `parseStoredObject()` was wired into exactly the 4 intended loaders, not accidentally into any of these 5 |
 | TC30.8 | No console/pageerror across every scenario above exercised in one session | Exercise TC30.1-30.6's setups in one session | None |
 
-## Results
+## Results (executed 2026-09-03)
 
-| AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
-|------|-----------|----------------|----------|--------|-----------|
-| - | TC30.1-TC30.8 | Pending — not yet implemented | | | |
+| AC # | Test Case | Expected | Actual | Pass/Fail |
+|------|-----------|----------|--------|-----------|
+| - | TC30.1 | `packing-state-v1="null"`: 11 sections, 0 new errors | confirmed | PASS |
+| - | TC30.2 | Same for `packing-ignored-items-v1` | confirmed | PASS |
+| - | TC30.3 | Same for `packing-deleted-items-v1` | confirmed | PASS |
+| - | TC30.4 | Array value (`"[1,2,3]"`) also recovers | confirmed | PASS |
+| - | TC30.5 | Bare number/string also recover | confirmed | PASS |
+| - | TC30.6 | Valid state/ignored/deleted values survive reload unaffected | confirmed | PASS |
+| - | TC30.7 | 5 already-safe loaders unaffected by the shared helper | confirmed | PASS |
+| - | TC30.8 | 0 console/pageerror across all scenarios | none | PASS |
 
-**Overall verdict:** Not yet executed — testability review complete, all 8
-test cases have firm, unambiguous expected values. Developer's sanity-check
-findings (exactly 4 vulnerable loaders, the real throw-site line numbers,
-the shared-helper fix shape) independently re-confirmed against the current
-`script.js`, not taken on that report alone. One real strengthening added
-beyond the row's own literal text: asserting on the loaded value's actual
-in-memory shape, not just the absence of a crash, so a weaker
-catch-at-the-read-site fix can't accidentally pass. No AC-level ambiguity
-found needing escalation — this row was already fully decided. No blockers
-to implementation starting.
+**Result: 8/8 PASS, zero defects.** Independent script:
+`c:\tmp\pw-test\vacking-tests-tester-s30-s36-formal.js` (written
+independently — selectors/values re-derived directly from `script.js`'s
+`parseStoredObject()`, Developer's own `vacking-tests-s30-s36.js` read for
+reference only). Confirms the loader substitutes `{}` in memory for every
+corrupted shape tested (null, array, number, string) without ever
+rewriting the corrupted value in storage, and that the 5 already-safe
+loaders are genuinely untouched by the new shared helper. Ready for `Done`.
+Full raw output + regression baseline in
+`test-plans/S36-list-delete-confirm.md`'s Commands section.
 
 ## Commands run and output
 
-(To be filled in at execution time — no build exists yet.)
+See `test-plans/S36-list-delete-confirm.md`'s Commands section (all 7
+stories in this batch share one script/run).

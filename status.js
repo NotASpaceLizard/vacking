@@ -3,11 +3,11 @@
 // tag has no such restriction, so the Orchestrator updates this file directly
 // and status.html re-injects it on a timer to "poll" for changes.
 window.STATUS_DATA = {
-  "updatedAt": "2026-09-03T16:10:49Z",
+  "updatedAt": "2026-09-03T20:20:32Z",
   "lastPush": {
-    "sha": "b81a6a9",
-    "time": "2026-09-02T20:05:10Z",
-    "subject": "Close out S22, redraft S15's display model per PO feedback, ship the backlog console"
+    "sha": "bdbfdd5",
+    "time": "2026-09-03T16:13:50Z",
+    "subject": "Ship mobile-compatibility fixes (S37-S39) and scope QA's follow-on findings"
   },
   "pendingQuestion": {
     "asked": false,
@@ -23,17 +23,17 @@ window.STATUS_DATA = {
     "scrumMaster": {
       "role": "Scrum Master",
       "status": "standing by",
-      "task": "S34's storage-question decided and folded in — fully unblocked. S37/S38/S39 Done. Nothing queued right now."
+      "task": "All 7 of S30-S36 are Done. Cross-story corrections folded into S22/S28's own rows. Backlog is fully caught up — nothing queued right now."
     },
     "developer": {
       "role": "Developer",
-      "status": "working",
-      "task": "Implementing the S30-S36 batch (fully AC-locked): the 2 localStorage crash bugs, the purge-confirmation and list-delete-confirmation wording, the weather race, the custom-list collision and empty-id bugs."
+      "status": "standing by",
+      "task": "Both Tools quick fixes done: open-fade animation, and genuinely full-width on mobile. Re-measurement found it eliminates the residual wrap/overflow gap entirely — better than the accepted ruling. Standing by."
     },
     "tester": {
       "role": "Tester",
       "status": "standing by",
-      "task": "Resolved: was Tester's own dropped citation (S22's script), not the S15-slot theory. True regression total is 300/300, not 282. Standing by."
+      "task": "S37/S39's accepted-tolerance ruling superseded — zero overflow/single-line at every width now required and confirmed, no exceptions. Final regression 351/351. Standing by."
     },
     "qa": {
       "role": "QA",
@@ -42,6 +42,19 @@ window.STATUS_DATA = {
     }
   },
   "events": [
+    { "time": "2026-09-03T20:20:32Z", "who": "Tester", "text": "Final tightening pass on S37/S39: verified live (not taken on the report) that the mobile fixes achieve zero overflow and single-line rows at every tested width, 320-480px, no exceptions — superseding the earlier accepted-tolerance ruling entirely. Also confirmed the open animation is genuine and safe. Final regression: 351/351. The mobile Tools work is now cleaner than what was originally deemed good enough." },
+    { "time": "2026-09-03T20:12:12Z", "who": "Scrum Master", "text": "All 7 of QA's original findings (S30-S36) flipped to Done. Cross-story corrections (S22/S28 now correctly expect S36's confirm dialog) folded in as dated notes, no reopen. Full priority queue is now Done except S22/S25/S28's routine tail-end items — nothing currently in flight." },
+    { "time": "2026-09-03T19:59:47Z", "who": "Tester", "text": "S30-S36 formal pass: 47/47 PASS, zero defects, across all 7 stories from QA's first sweep. Fixed the 4 canonical scripts S36's confirm dialog broke, plus 2 genuinely new corrections (S22/S28 both need to expect S36's dialog now, not a regression). Full regression 349/349. All 7 ready for Done." },
+    { "time": "2026-09-03T19:55:56Z", "who": "Developer", "text": "Both Tools quick fixes shipped: a 0.15s open fade (close deliberately left instant after live testing found a real stuck-open bug in a symmetric version), and the panel now genuinely spans the body's width on mobile. Better-than-expected result: the extra room fully eliminates the residual overflow/wrapping gap from S37's ruling — zero overflow, every row single-line, at every width 320-480px. Full regression clean. Flagged to Tester that the just-locked test tolerances are now stricter than reality requires." },
+    { "time": "2026-09-03T19:33:39Z", "who": "Orchestrator", "text": "Two more PO follow-ups on Tools, previously untracked, now scoped and routed to Developer as quick fixes (no new story numbers): an open/close animation, and making the panel genuinely full-width on mobile — the PO's original ask, distinct from what S37 actually shipped. Scrum Master flagged full-width as functionally real (could shift the wrap breakpoints S37 just corrected), not purely cosmetic." },
+    { "time": "2026-09-03T19:15:34Z", "who": "Scrum Master", "text": "S37 flipped to Done for good — the breakpoint numbers corrected, evidence cited (19/19, zero overlap at every width/row type). The mobile Tools panel fix, the PO's own primary use case, is now fully closed." },
+    { "time": "2026-09-03T19:09:01Z", "who": "Tester", "text": "S37/S39 formal re-verification: 19/19 PASS, zero defects, zero overlap confirmed at every width for every row type — the actual defect this reopen exists to prevent is genuinely fixed everywhere. One number correction: the ruling's stated '375px+ single-line' breakpoint was off — actually 414px+ for ordinary rows, 480px+ for custom-list rows, decision itself unaffected. Moving on to S30-S36's formal pass." },
+    { "time": "2026-09-03T18:33:48Z", "who": "Scrum Master", "text": "Decided the S37 tradeoff: accept the measured reality (a row's true minimum width physically exceeds a 320px viewport's available space) rather than new-scope a row redesign. Both hard bars (375px+ clean, zero overlap anywhere) are met. Updating TC39.1/TC39.5 to the correct expected values, parked a future redesign idea for later. Sent to Tester to update the tests and re-verify all 4 fixes." },
+    { "time": "2026-09-03T18:27:53Z", "who": "Developer", "text": "S37 needed 4 fixes, not the 2 approved — disclosed both extras rather than sneaking them in. Fixing the destination-input overflow (global box-sizing:border-box) exposed a cascading regression across every list-picker row, needing 2 more fixes (header h1 white-space:nowrap; .list-picker-options label min-width + ellipsis). S30-S36 doc fold-in confirmed complete, all In Review. One open decision (TC39.1/TC39.5) routed to Scrum Master." },
+    { "time": "2026-09-03T17:12:08Z", "who": "Scrum Master", "text": "Approved both S37 fixes (global box-sizing:border-box; narrowed min-width:0 back to .tools-panel). Added a requirement: re-verify the box-sizing change doesn't shift S38/S39/S15's already-locked exact pixel values. Sent to Developer to implement." },
+    { "time": "2026-09-03T17:07:59Z", "who": "Developer", "text": "S37 diagnosis done: two genuinely independent root causes, not one story. (1) Missing box-sizing:border-box makes the destination input overflow by a fixed 26px at every width — never trips scrollWidth, which is why it slipped through. (2) The h1-wrap/dead-space bug is a side effect of S37's own original fix being scoped too broadly (header > * instead of just .tools-panel). Both fixes identified, awaiting fold-in. Also: the S30-S36 batch is implemented and self-verified 45/45 — doc updates in progress." },
+    { "time": "2026-09-03T17:04:15Z", "who": "Orchestrator", "text": "Console: Backlog tab's legend is now clickable status filters (multi-select, OR logic) instead of a static key — Team Status tab's legend stays static. Also added all pre-console history (S1-S14, S16-S21, all Done) with a divider separating it from the Priority Queue's own numbering. S37's leads relayed to Developer." },
+    { "time": "2026-09-03T16:49:51Z", "who": "PO", "text": "Real-phone testing (screenshot: mobil layout issue.png) found S37's shipped fix is incomplete: the Tools panel doesn't span the full mobile width, so its own destination input still overflows past the panel's edge, and opening Tools wraps the page title to 2 lines — jarring. PO's diagnosis: make Tools full-width on mobile. Reopened S37 with this evidence. Also added a low-priority ask: some open/close animation on the Tools panel." },
     { "time": "2026-09-03T16:04:15Z", "who": "Scrum Master", "text": "S37/S38/S39 all flipped to Done. Traced the 283-vs-282 gap: Developer's script list sums correctly, so it's a citation question, not an arithmetic slip — leading suspect is Developer's S15 slot pointing at their own self-verification script instead of Tester's canonical formal-pass script, per this project's own standing rule. Routed to Tester to confirm." },
     { "time": "2026-09-03T15:58:34Z", "who": "Tester", "text": "S37/S38/S39 formal pass clean: 17/17, zero defects, independently confirms Developer's numbers (TC39.2's load-bearing check verified via a different technique, same conclusion). Regression 265/265 pre-existing + 17/17 = 282/282. Ready for Done — a small 283-vs-282 summary arithmetic gap flagged, not blocking." },
     { "time": "2026-09-03T15:45:00Z", "who": "Developer", "text": "S37/S38/S39 (mobile fixes) implemented and self-verified: 17/17 PASS, 283/283 full regression, style.css only. Went with 44x44 checkboxes (comfort target, not just the 24x24 floor) and caught a real gap live: the picker checkbox needs flex-shrink:0 or a crowded row silently compresses it back down. Also found flex-wrap alone never actually wrapped the rename input — needed a load-bearing min-width:10rem override, the largest value that stays clean at 320px. Sent to Tester for the formal pass." },

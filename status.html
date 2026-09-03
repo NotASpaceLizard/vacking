@@ -302,6 +302,38 @@
     gap: 0.9rem;
   }
   .legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+
+  /* Backlog tab: the legend doubles as a status filter here (Team Status
+     tab's own .legend stays a plain static key — filtering agent cards by
+     status isn't a useful action with only 4-5 cards). Clicking toggles that
+     status in/out of the filter set; multiple active = show any of them;
+     none active = show everything, same as before this existed. */
+  .legend-filter {
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    margin: -0.5rem 0 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .legend-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
+    font: inherit;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  .legend-filter-btn:hover { border-color: currentColor; }
+  .legend-filter-btn.active {
+    border-color: currentColor;
+    background: rgba(255, 255, 255, 0.08);
+    font-weight: 700;
+  }
 </style>
 </head>
 <body>
@@ -340,7 +372,7 @@
   </div>
 
   <div class="view" id="view-backlog">
-    <div class="legend legend-js"></div>
+    <div class="legend-filter" id="backlog-legend"></div>
     <div class="subtitle" id="backlog-subtitle">Loading…</div>
     <table class="backlog-table">
       <thead>
@@ -532,15 +564,66 @@
       renderFeedPage();
     }
 
+    // Empty set = show everything (the default, same behavior as before this
+    // existed). Non-empty = show only stories whose status resolves to one
+    // of the selected labels — OR across selections, since a story only
+    // ever has one status so AND would just be "pick exactly one."
+    var backlogStatusFilters = new Set();
+    var lastBacklogData = null;
+
+    function renderBacklogLegend() {
+      var items = [
+        statusMeta('not started'), statusMeta('locked'), statusMeta('working'),
+        statusMeta('in review'), statusMeta('done'), statusMeta('standing by'),
+        statusMeta('parked'), statusMeta('blocked')
+      ];
+      var el = document.getElementById('backlog-legend');
+      el.innerHTML = items.map(function (m) {
+        var isActive = backlogStatusFilters.has(m.label);
+        return '<button type="button" class="legend-filter-btn ' + m.cls + (isActive ? ' active' : '') + '" data-label="' +
+          m.label + '"><span class="status-icon">' + m.icon + '</span>' + m.label + '</button>';
+      }).join('');
+      el.querySelectorAll('.legend-filter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var label = btn.dataset.label;
+          if (backlogStatusFilters.has(label)) backlogStatusFilters.delete(label);
+          else backlogStatusFilters.add(label);
+          if (lastBacklogData) renderBacklog(lastBacklogData);
+        });
+      });
+    }
+
     function renderBacklog(data) {
+      lastBacklogData = data;
       var subtitle = document.getElementById('backlog-subtitle');
       subtitle.textContent = 'Priority order per BACKLOG.md — last updated ' + timeAgo(data.updatedAt);
 
+      renderBacklogLegend();
+
       var body = document.getElementById('backlog-body');
       body.innerHTML = '';
-      data.stories.forEach(function (s) {
-        var meta = statusMeta(s.status);
+      var filterActive = backlogStatusFilters.size > 0;
+      // Divider rows mark where the numbering scheme changes (sprint number
+      // vs. priority-queue rank) — only meaningful when browsing everything
+      // in original order; once filtering by status, stories get cherry-
+      // picked across section boundaries, so the divider stops meaning
+      // anything and would just look like a stray, half-empty section.
+      var stories = data.stories.filter(function (s) {
+        if (s.divider) return !filterActive;
+        return !filterActive || backlogStatusFilters.has(statusMeta(s.status).label);
+      });
+      if (stories.length === 0 || (filterActive && stories.every(function (s) { return s.divider; }))) {
+        body.innerHTML = '<tr><td colspan="3" style="color:var(--text-muted); text-align:center; padding:1.25rem;">No stories match the selected filter(s).</td></tr>';
+        return;
+      }
+      stories.forEach(function (s) {
         var tr = document.createElement('tr');
+        if (s.divider) {
+          tr.innerHTML = '<td colspan="3" style="color:var(--text-muted); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.03em; padding-top:1rem;">' + s.label + '</td>';
+          body.appendChild(tr);
+          return;
+        }
+        var meta = statusMeta(s.status);
         tr.innerHTML =
           '<td><span class="rank-badge">' + s.rank + '</span></td>' +
           '<td><span class="story-id">' + s.id + '</span><div class="story-title">' + s.title + '</div></td>' +

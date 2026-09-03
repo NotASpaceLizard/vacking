@@ -1,6 +1,11 @@
 # Test Plan — S35: An unusable (all-symbol) list name must give a visible error
 
-**STATUS: DRAFT — testability review only, pending implementation.** New
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-03, 6/6 PASS, zero defects.** Implemented via a `showToast()` call
+right after `slugify()` at both call sites (creation, rename), rejecting
+the first empty-after-slugify attempt outright, not just a later colliding
+one. Full raw output + regression baseline consolidated in
+`test-plans/S36-list-delete-confirm.md`'s Commands section. New
 story, 2026-09-03, from QA's first sweep (finding R5). QA itself flagged
 this finding as "manual code trace — not yet re-verified live," explicitly
 asking Tester to close that gap before this row locks. **Done as part of
@@ -105,28 +110,36 @@ take the manual code-read on faith (QA's own explicit ask):
 | TC35.5 | Regression: item names are never affected, even emoji-only ones | Add a temp item named entirely in emoji to any list | Succeeds normally as an ordinary temp item — `slugify()` is never applied to item display; no toast, no rejection |
 | TC35.6 | No console/pageerror across every scenario above in one session | Exercise TC35.1-35.5 in one session | None |
 
-## Results
+## Results (executed 2026-09-03)
 
-| AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
-|------|-----------|----------------|----------|--------|-----------|
-| - | TC35.1-TC35.6 | Pending — not yet implemented (live pre-verification of the PRE-fix baseline is already done, above, and stands independently of this pending row) | | | |
+| AC # | Test Case | Expected | Actual | Pass/Fail |
+|------|-----------|----------|--------|-----------|
+| - | TC35.1 | FIRST empty-slugify create attempt rejected outright | toast shown, no list created | PASS |
+| - | TC35.2 | SECOND, different empty-slugify name, identical treatment | toast shown, still no list | PASS |
+| - | TC35.3 | Rename to empty-slugify name rejected even with nothing to collide | toast shown, real behavior change from pre-fix | PASS |
+| - | TC35.4 | Ordinary Latin-character create/rename unaffected | both succeed, zero toast | PASS |
+| - | TC35.5 | Item names never affected, even emoji-only | temp item succeeds unchanged | PASS |
+| - | TC35.6 | 0 console/pageerror | none | PASS |
 
-**Overall verdict:** Not yet executed against the fix — testability review
-complete, all 6 test cases have firm, unambiguous expected values. QA's own
-flagged live-verification gap is closed: the pre-fix baseline (first
-attempt succeeds with an empty id, second is a silent no-op, rename
-succeeds silently when nothing to collide against) is now confirmed live,
-not just traced. One real, easy-to-miss reading confirmed directly from the
-row's own text and given its own dedicated TC (TC35.1): the fix must reject
-the *first* empty-after-slugify attempt too, not just the collision-
-triggered second one — a narrower "only catch the collision" fix would
-still leave the first attempt creating a broken, empty-id list silently. No
-blockers to implementation starting.
+**Result: 6/6 PASS, zero defects.** Independent script (same file as
+S30-S34): `c:\tmp\pw-test\vacking-tests-tester-s30-s36-formal.js`.
+Confirms the one easy-to-miss reading this review flagged in advance
+(TC35.1: the FIRST empty-after-slugify attempt is now rejected outright,
+not just a later colliding one) is genuinely built, not just planned — a
+narrower "only catch the collision" fix would have let this specific case
+slip through. QA's own flagged live-verification gap (pre-fix baseline)
+was independently closed during the testability review, before any fix
+existed; this pass confirms the post-fix behavior on top of that. Ready
+for `Done`. Full raw output + regression baseline in
+`test-plans/S36-list-delete-confirm.md`'s Commands section.
 
 ## Commands run and output
 
-Live pre-verification scripts (disposable, not the formal-pass script —
-that gets written once implementation lands):
+Formal-pass (post-fix) raw output + regression baseline: see
+`test-plans/S36-list-delete-confirm.md`'s Commands section.
+
+Live pre-verification scripts (disposable, run BEFORE the fix existed —
+kept here as the historical pre-fix baseline record, not superseded):
 
 ```
 node "c:/tmp/pw-test/qa-s35-check.js"

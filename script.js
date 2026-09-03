@@ -321,7 +321,25 @@
 
   var customLists = loadCustomLists();
 
+  // S34: `buildCreateListForm`'s own create-time handler already guards
+  // against an id collision (`LISTS.some(l => l.id === id)`) before ever
+  // pushing - this reload-time merge had no equivalent check, so a stored
+  // entry whose id collides with a built-in list (or, seeded directly,
+  // with an earlier entry in this same stored array) would silently
+  // duplicate that id in LISTS, leaving both entries' sectionsByListId/
+  // itemRowsByListId pointers pointing at whichever was built last.
+  // Required shape: check-then-push PER ENTRY, inside this same loop (not
+  // check-all-then-push-all) - each entry is checked against LISTS
+  // including every entry already pushed earlier in this same pass, so
+  // two custom entries that collide with each other (not a built-in) also
+  // catch each other for free, with no separate logic. A skipped entry's
+  // own stored data is left completely untouched (per main's ruling,
+  // 2026-09-03) - only the in-memory LISTS.push is skipped, nothing is
+  // migrated or dropped from packing-custom-lists-v1 itself.
   customLists.forEach(function (entry) {
+    if (LISTS.some(function (l) { return l.id === entry.id; })) {
+      return;
+    }
     LISTS.push({ id: entry.id, name: entry.name, items: [], custom: true });
   });
 
@@ -384,10 +402,33 @@
   // any storage key"). isChecked/setChecked now take the item object (not
   // just its id) so they can branch on `source`.
 
+  // ---- S30/S31: shared corrupted-object-shape guard -----------------------
+  // `raw ? JSON.parse(raw) : {}` alone only guards a *missing* key - a
+  // present-but-wrong-shaped value (JSON.parse("null") === null, or an
+  // array, a number, a string) sails through untouched and crashes the
+  // first read site downstream. Falls back to `{}` for anything that isn't
+  // a real plain object, same generalized-defaulting principle S16's
+  // `defaultVisibleListIds()`/S15's trip-length load already established
+  // elsewhere in this codebase. One shared helper, not four independent
+  // copies - used by loadState/loadIgnoredState/loadDeletedState (S30) and
+  // loadPurgedState (S31), the only 4 loaders confirmed vulnerable (every
+  // other loader already guards its own array-shaped fallback).
+  function parseStoredObject(raw) {
+    if (!raw) {
+      return {};
+    }
+    var parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (e) {
+      return {};
+    }
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  }
+
   function loadState() {
     try {
-      var raw = window.localStorage.getItem(STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      return parseStoredObject(window.localStorage.getItem(STORAGE_KEY));
     } catch (e) {
       return {};
     }
@@ -645,8 +686,7 @@
 
   function loadIgnoredState() {
     try {
-      var raw = window.localStorage.getItem(IGNORED_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      return parseStoredObject(window.localStorage.getItem(IGNORED_STORAGE_KEY));
     } catch (e) {
       return {};
     }
@@ -696,8 +736,7 @@
 
   function loadDeletedState() {
     try {
-      var raw = window.localStorage.getItem(DELETED_STORAGE_KEY);
-      return raw ? JSON.parse(raw) : {};
+      return parseStoredObject(window.localStorage.getItem(DELETED_STORAGE_KEY));
     } catch (e) {
       return {};
     }
@@ -820,8 +859,7 @@
 
   function loadPurgedState() {
     try {
-      var raw = window.localStorage.getItem(PURGED_ITEMS_KEY);
-      return raw ? JSON.parse(raw) : {};
+      return parseStoredObject(window.localStorage.getItem(PURGED_ITEMS_KEY));
     } catch (e) {
       return {};
     }
@@ -944,6 +982,13 @@
   var toastDismissTimer = null; // S26: replace-not-queue - restarts on every new toast
   var lastGeocodedCoords = null; // S27: most recent successful geocode this session, or null
   var forecastLinkEl = null; // S27: retained <a> reference, set once in buildWeatherControls()
+  // S33: incremented once per runWeatherFetch() call, at that call's own
+  // entry - the single generation id both the link-write (inside
+  // geocodeDestination) and the trigger-evaluation call (inside
+  // runWeatherFetch's own .then()) check against before applying any
+  // externally-visible side effect, so a stale (superseded) response can
+  // never land on top of an already-applied fresher one.
+  var weatherFetchGeneration = 0;
 
   // S18/S19 fix (developer sanity check, 2026-08-26, folded into BACKLOG.md
   // as a binding requirement): a row can now be hidden for two independent
@@ -1423,16 +1468,25 @@
         });
         li.appendChild(restoreBtn);
 
-        // S29: "Delete permanently" - confirm-gated with the PO's exact
-        // verbatim text, no paraphrase. Sets the purge flag only; the
-        // underlying deleted-state entry, and (for a permanent item) its
-        // packing-permanent-items-v1 entry, both stay untouched.
+        // S29: "Delete permanently" - confirm-gated. Sets the purge flag
+        // only; the underlying deleted-state entry, and (for a permanent
+        // item) its packing-permanent-items-v1 entry, both stay untouched.
+        // S32: the PO's original verbatim text only holds for source:'po'
+        // items - `restoreOriginalItems()` only ever clears the flag for
+        // `item.source === 'po'` (a custom list can never contain a
+        // source:'po' item, so this single check already covers "or any
+        // custom-list item" too, no separate branch needed). Everything
+        // else gets a corrected, non-overpromising string - PO signed off
+        // on both strings as-is, 2026-09-03.
         var purgeBtn = document.createElement('button');
         purgeBtn.type = 'button';
         purgeBtn.className = 'item-action';
         purgeBtn.textContent = 'Delete permanently';
         purgeBtn.addEventListener('click', function () {
-          if (!window.confirm('This will permanently delete the item. This can only be undone using one of the reset options below.')) {
+          var confirmText = item.source === 'po'
+            ? 'This will permanently delete the item. This can only be undone using one of the reset options below.'
+            : 'This will permanently delete the item, with no way to get it back — not even Factory Reset.';
+          if (!window.confirm(confirmText)) {
             return;
           }
           setPurged(list.id, item, true);
@@ -2041,6 +2095,20 @@
     deleteBtn.className = 'item-action';
     deleteBtn.textContent = 'Delete';
     deleteBtn.addEventListener('click', function () {
+      // S36: whole-list delete's own confirm gate - one click here can hide
+      // an entire list's worth of items at once (materially bigger blast
+      // radius than S18's individual-item delete, which stays confirm-free
+      // on purpose), and this button sits immediately next to the same
+      // list's own visibility checkbox, a real misclick risk. Gate lives in
+      // this click handler, wrapping the call - same structure S20's/S29's
+      // own confirm gates already use - deleteList() itself stays a plain,
+      // synchronous, confirm-free function. Names the specific list and the
+      // recovery path so the dialog doesn't read as more alarming than the
+      // actual (fully recoverable via "Restore list") stakes warrant. PO
+      // signed off on this exact wording as-is, 2026-09-03.
+      if (!window.confirm('Delete the entire \'' + list.name + '\' list and all its items? You can restore it later from the Deleted Items panel.')) {
+        return;
+      }
       deleteList(list);
     });
 
@@ -2103,6 +2171,18 @@
           return;
         }
         var newId = slugify(newName);
+        // S35: same rejection as buildCreateListForm's own - a name with
+        // zero ASCII letters/digits slugifies to '' and, unlike an actual
+        // id collision, needs its own explicit check here (renaming to an
+        // empty-slugifying name that doesn't happen to collide with an
+        // already-existing empty-id list would otherwise succeed silently,
+        // since this list's own `id` is frozen and never reassigned either
+        // way - see S25's own design). Stays in edit mode, same tone as the
+        // empty/whitespace no-op above, with the same toast as creation.
+        if (!newId) {
+          showToast('That name can’t be used — try including at least one letter or number.');
+          return;
+        }
         // Collision check excludes this list's OWN current id from the
         // comparison set (required, easy to get wrong) - otherwise a
         // trivial case/whitespace-only self-rename would incorrectly and
@@ -2291,6 +2371,17 @@
         return;
       }
       var id = slugify(name);
+      // S35: a name with zero ASCII letters/digits (all-emoji, all
+      // non-Latin script) slugifies to '' - rejected outright here, with a
+      // visible reason, rather than letting it through to silently succeed
+      // now and only fail (with no explanation at all) on some LATER
+      // attempt that happens to also collapse to '' and collide against
+      // this one. Reuses S26's existing showToast() rather than inventing
+      // a new inline-error convention for this one edge case.
+      if (!id) {
+        showToast('That name can’t be used — try including at least one letter or number.');
+        return;
+      }
       // A name whose slugified id collides with any existing list's id
       // (PO, custom, or weather-triggered) is also a silent no-op -
       // unique list ids/names is the desired UX here, unlike items within
@@ -2374,7 +2465,15 @@
   // geocode-level "not found" or a geocode-level network/HTTP failure
   // clears it, matching S27's own literal "nothing geocoded yet... or the
   // last attempt failed" reading.
-  function geocodeDestination(destination) {
+  // S33: takes the calling runWeatherFetch()'s own `generation` id -
+  // whichever call was issued most recently (per `weatherFetchGeneration`)
+  // is the only one allowed to write `lastGeocodedCoords`/update the link;
+  // a stale, superseded response still resolves normally and still returns
+  // its own real coords (so the rest of this call's own chain - the NWS
+  // fetch, the trigger-evaluation gate in runWeatherFetch - can keep
+  // reasoning about it correctly), it just skips the shared, externally-
+  // visible side effect.
+  function geocodeDestination(destination, generation) {
     var url = 'https://nominatim.openstreetmap.org/search?q='
       + encodeURIComponent(destination) + '&countrycodes=us&format=json&limit=1';
     return fetch(url).then(function (response) {
@@ -2383,17 +2482,19 @@
       }
       return response.json();
     }).then(function (results) {
-      if (!Array.isArray(results) || results.length === 0) {
-        lastGeocodedCoords = null; // destination not found - not a network error
+      var coords = (Array.isArray(results) && results.length > 0)
+        ? { lat: results[0].lat, lon: results[0].lon }
+        : null; // destination not found - not a network error
+      if (generation === weatherFetchGeneration) {
+        lastGeocodedCoords = coords;
         updateForecastLink();
-        return null;
       }
-      lastGeocodedCoords = { lat: results[0].lat, lon: results[0].lon };
-      updateForecastLink();
-      return lastGeocodedCoords;
+      return coords;
     }).catch(function (err) {
-      lastGeocodedCoords = null;
-      updateForecastLink();
+      if (generation === weatherFetchGeneration) {
+        lastGeocodedCoords = null;
+        updateForecastLink();
+      }
       throw err; // preserve existing rejection propagation to runWeatherFetch's own .catch
     });
   }
@@ -2421,8 +2522,8 @@
     });
   }
 
-  function getForecastPeriodsForDestination(destination) {
-    return geocodeDestination(destination).then(function (coords) {
+  function getForecastPeriodsForDestination(destination, generation) {
+    return geocodeDestination(destination, generation).then(function (coords) {
       if (!coords) {
         return null;
       }
@@ -2629,10 +2730,22 @@
   // triggered" case (S26) - expected to be the most frequent outcome, and
   // a toast on every no-op fetch would become noise.
   function runWeatherFetch(destination) {
+    // S33: this call's own generation - captured at entry, regardless of
+    // whether a fetch actually happens below, so a later commit (even one
+    // that turns out empty) always supersedes an earlier in-flight one.
+    var myGeneration = ++weatherFetchGeneration;
     if (!destination) {
       return;
     }
-    getForecastPeriodsForDestination(destination).then(function (periods) {
+    getForecastPeriodsForDestination(destination, myGeneration).then(function (periods) {
+      // S33: a stale fetch's own trigger evaluation (S26's toast, S16's
+      // auto-show, S26's removal-prompt) must not land on top of an
+      // already-applied fresher one - same generation gate as the link's
+      // own (geocodeDestination), checked once here before any of this
+      // branch's externally-visible side effects run.
+      if (myGeneration !== weatherFetchGeneration) {
+        return;
+      }
       if (!periods) {
         console.warn('Weather fetch: no forecast data found for "' + destination + '".');
         showToast('Couldn’t find weather for "' + destination + '" — check the spelling?');
@@ -2640,6 +2753,9 @@
       }
       applyWeatherTriggers(periods, destination);
     }).catch(function (err) {
+      if (myGeneration !== weatherFetchGeneration) {
+        return;
+      }
       console.warn('Weather fetch failed for "' + destination + '":', err);
       showToast('Couldn’t fetch weather for "' + destination + '" right now — try again later.');
     });

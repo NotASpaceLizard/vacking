@@ -1,15 +1,15 @@
 # Test Plan — S32: Purge confirmation must only promise recoverable outcomes
 
-**STATUS: DRAFT — testability review only, pending PO sign-off on exact
-wording + implementation.** New story, 2026-09-03, from QA's first sweep
-(finding R4). AC drafted directly in BACKLOG.md; Developer's sanity check
-landed clean the same day, with one simplification (the source-based branch
-collapses to a single `item.source === 'po'` check, no separate
-custom-list-specific condition needed). **One open item, explicitly not
-blocking this testability check per main's own framing:** the exact wording
-for the non-`'po'` case is proposed but not final, flagged for PO
-confirmation — see "Deliberately left open" below. Everything else in this
-row's logic is fully testable now.
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-03, 6/6 PASS, zero defects.** PO signed off on both dialog strings
+as-is; implemented as a source-based branch in the purge button's click
+handler. Full raw output + regression baseline consolidated in
+`test-plans/S36-list-delete-confirm.md`'s Commands section. New story,
+2026-09-03, from QA's first sweep (finding R4). AC drafted directly in
+BACKLOG.md; Developer's sanity check landed clean the same day, with one
+simplification (the source-based branch collapses to a single
+`item.source === 'po'` check, no separate custom-list-specific condition
+needed).
 
 **Story:** As a user, I want the purge confirmation dialog to only promise
 what "Restore original items"/Factory Reset can actually deliver, so that I
@@ -75,29 +75,32 @@ for every item regardless of `source`; no source-based branch exists yet.
 | ID | Covers AC | Steps | Expected |
 |----|-----------|-------|----------|
 | TC32.1 | `source:'po'` item keeps the existing, unchanged wording | Purge a PO item (e.g. Toiletries' "soap") | `window.confirm()` text is exactly *"This will permanently delete the item. This can only be undone using one of the reset options below."* — byte-identical to the pre-fix text |
-| TC32.2 `[wording pending PO sign-off — see testability review]` | Promoted (`source:'permanent'`) item gets the corrected, non-overpromising wording | Add a temp item, promote it via "Save," then purge it | `window.confirm()` text differs from TC32.1's; accurately conveys the item is NOT recoverable via any reset action (no promise of an undo path); exact string TBD pending PO answer |
-| TC32.3 `[wording pending PO sign-off — same string as TC32.2]` | Custom-list item gets the same corrected wording as a promoted item | Create a custom list, add + promote an item in it, then purge it | Same wording as TC32.2 (the collapsed single-branch implementation means these two cases share one string, not two) |
+| TC32.2 `[wording confirmed 2026-09-03, PO signed off]` | Promoted (`source:'permanent'`) item gets the corrected, non-overpromising wording | Add a temp item, promote it via "Save," then purge it | `window.confirm()` text is exactly *"This will permanently delete the item, with no way to get it back — not even Factory Reset."* — differs from TC32.1's, accurately conveys no recovery path exists |
+| TC32.3 `[wording confirmed 2026-09-03, same string as TC32.2]` | Custom-list item gets the same corrected wording as a promoted item | Create a custom list, add + promote an item in it, then purge it | Same wording as TC32.2 (the collapsed single-branch implementation means these two cases share one string, not two) |
 | TC32.4 | Regression: purge mechanics themselves are completely unchanged for all 3 sources | For each of the 3 items above, confirm the purge itself still behaves exactly per S29's existing AC | `packing-purged-items-v1`/`packing-deleted-items-v1` flags set correctly; item absent from Deleted panel; underlying `packing-permanent-items-v1`/custom-list entry untouched; no real erasure until Factory Reset — all identical to S29's own already-proven TC29.3 |
 | TC32.5 | Regression: S29's own already-passing round-trip TCs are unaffected | Re-run S29's TC29.1/29.4/29.5/29.6/29.9 against the post-fix build | All still pass exactly as before — this story doesn't touch S29's mechanics, only the dialog text |
 | TC32.6 | No console/pageerror across all 3 purge-with-dialog scenarios | Exercise TC32.1-32.3 in one session | None |
 
-## Results
+## Results (executed 2026-09-03)
 
-| AC # | Test Case | Steps/Command | Expected | Actual | Pass/Fail |
-|------|-----------|----------------|----------|--------|-----------|
-| - | TC32.1-TC32.6 | Pending — not yet implemented; TC32.2/32.3 additionally pending PO wording sign-off | | | |
+| AC # | Test Case | Expected | Actual | Pass/Fail |
+|------|-----------|----------|--------|-----------|
+| - | TC32.1 | PO item keeps exact unchanged wording | byte-exact match confirmed | PASS |
+| - | TC32.2 | Promoted item gets the corrected wording | byte-exact match confirmed | PASS |
+| - | TC32.3 | Custom-list item gets the same corrected wording | identical to TC32.2 | PASS |
+| - | TC32.4 | Purge mechanics unchanged for all 3 sources | confirmed | PASS |
+| - | TC32.5 | S29's own round-trip TCs unaffected | confirmed | PASS |
+| - | TC32.6 | 0 console/pageerror | none | PASS |
 
-**Overall verdict:** Not yet executed — testability review complete. 4 of 6
-test cases (TC32.1, TC32.4-32.6) have firm, unambiguous expected values now.
-TC32.2/TC32.3 are deliberately left with the wording itself open rather than
-guessed at — the *properties* the final text must satisfy are fully
-specified, so implementation and testing can both proceed on everything
-except the literal string, which needs a one-line drop-in once the PO
-answers. This is not an AC-level ambiguity needing a design decision from
-me — it's a product-copy decision explicitly already routed to the PO by
-the row itself. No blockers to implementation starting on the mechanical
-(source-check) half of this story.
+**Result: 6/6 PASS, zero defects.** Independent script (same file as
+S30/S31): `c:\tmp\pw-test\vacking-tests-tester-s30-s36-formal.js`.
+Byte-exact dialog-text assertions for all 3 sources, confirmed directly
+against the PO-signed-off strings read from `script.js` itself, not
+retyped from memory. S29's underlying purge mechanics and its own
+already-proven round-trip TC confirmed completely unaffected. Ready for
+`Done`. Full raw output + regression baseline in
+`test-plans/S36-list-delete-confirm.md`'s Commands section.
 
 ## Commands run and output
 
-(To be filled in at execution time — no build exists yet.)
+See `test-plans/S36-list-delete-confirm.md`'s Commands section.

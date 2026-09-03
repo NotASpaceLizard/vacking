@@ -1,6 +1,12 @@
 # Test Plan — S34: `loadCustomLists()` must guard against id collisions too
 
-**STATUS: DRAFT — testability review only, pending implementation.** New
+**STATUS: DONE — Tester's independent formal Playwright pass complete,
+2026-09-03, 7/7 PASS, zero defects.** Implemented as a per-entry collision
+check inside `loadCustomLists()`'s own merge loop, exactly the required
+shape. Open product question resolved (main's ruling): a skipped entry's
+own stored data is left completely untouched. Full raw output + regression
+baseline consolidated in `test-plans/S36-list-delete-confirm.md`'s
+Commands section. New
 story, 2026-09-03, from QA's first sweep (finding R3). AC drafted directly
 in BACKLOG.md; Developer's sanity check landed clean the same day, with one
 required implementation-shape finding (per-entry-inside-the-loop, not a
@@ -79,7 +85,7 @@ correctly out of this story's own scope.
 | TC34.2 | Non-colliding custom lists in the same stored array are unaffected | Seed `packing-custom-lists-v1` with one colliding entry (`id:'clothes'`) AND one genuinely new, non-colliding entry (`id:'road-trip'`) in the same array; reload | The colliding entry is skipped (per TC34.1); the non-colliding "road-trip" list loads and renders completely normally — confirms the fix doesn't over-broadly drop the whole array |
 | TC34.3 | Collision against a weather-triggered or activity list's id, not just an essentials one | Seed `packing-custom-lists-v1` with `[{"id":"rain","name":"Fake Rain"}]`; reload | Same guarantee as TC34.1, applied to a `weatherTriggered` list's id — confirms the check is against the full `LISTS` array, not just the 3 essentials |
 | TC34.4 `[proves the required per-entry-inside-the-loop shape, not just cites it]` | Two custom entries in the same stored array that collide with EACH OTHER, not a built-in | Seed `packing-custom-lists-v1` with `[{"id":"road-trip","name":"Road Trip"},{"id":"road-trip","name":"Road Trip Take 2"}]`; reload | The first entry loads and renders normally; the second is skipped (zero duplicate DOM id); confirms the collision check considers already-processed entries from the SAME load pass, not just the original built-in `LISTS` |
-| TC34.5 `[pending confirmation of the open product question above]` | A skipped colliding entry's own stored data is left untouched, not silently dropped | After TC34.1's setup and reload, inspect `packing-custom-lists-v1` directly | The stored entry for the skipped "Evil Clothes" list is still physically present in `packing-custom-lists-v1`, byte-identical to what was seeded — confirms the recommended-but-not-yet-ratified "leave storage untouched, skip only the in-memory push" reading, once main/PO confirms it; if the alternative (silently drop from storage) is chosen instead, this TC's expected value inverts accordingly |
+| TC34.5 `[resolved 2026-09-03, main's ruling]` | A skipped colliding entry's own stored data is left untouched, not silently dropped | After TC34.1's setup and reload, inspect `packing-custom-lists-v1` directly | The stored entry for the skipped "Evil Clothes" list is still physically present in `packing-custom-lists-v1`, byte-identical to what was seeded — confirms the "leave storage untouched, skip only the in-memory push" reading, per main's ruling |
 | TC34.6 | Factory Reset still clears the whole custom-lists key regardless of any skipped/colliding entries | With TC34.1's colliding seed still present, run Factory Reset | `packing-custom-lists-v1` is null/absent after the resulting reload — the collision-skip logic doesn't interact with or block the existing, unrelated Factory Reset teardown |
 | TC34.7 | No console/pageerror across all seeding/collision scenarios above in one session | Exercise TC34.1-34.4 in one session | None |
 

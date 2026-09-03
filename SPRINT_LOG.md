@@ -1897,7 +1897,7 @@ superseded 2026-09-02 by a stop-the-line PO change request, kept below for histo
   briefly reaching `Done` — see sprint 15's entry above for full detail.
 - **Carryover:** None into sprint 16's own scope.
 
-## Sprint 17 — 2026-09-03 (PLANNING — AC drafted, sanity check + testability check requested)
+## Sprint 17 — 2026-09-03 (CLOSED 2026-09-03 — S30-S36 `Done`)
 
 - **Goal:** QA's first-ever sweep (new 4th role, `QA_FINDINGS.md`) landed a consolidated report
   with 7 real, app-facing findings (R1-R7) beyond the doc-hygiene items already routed elsewhere.
@@ -1968,12 +1968,59 @@ superseded 2026-09-02 by a stop-the-line PO change request, kept below for histo
   items? You can restore it later from the Deleted Items panel."* Both rows locked in BACKLOG.md
   with the sign-off noted directly; nothing left open on either.
 - **Outcome:** Developer's sanity check complete on all 7, zero blockers anywhere; S32/S36's
-  wording locked with PO sign-off. Sent to
-  Tester for the testability check next.
-- **Carryover:** Tester's testability check on all 7, then QA's bounded pass, then lock, then
-  implementation — same pipeline as any other story.
+  wording locked with PO sign-off. **AC and all 7 test plans fully locked, 2026-09-03** (Tester's
+  testability check landed clean, S34's own open storage question resolved directly by main:
+  leave a skipped colliding entry's stored data untouched, only skip the in-memory push).
 
-## Sprint 18 — 2026-09-03 (CLOSED 2026-09-03 — S37/S38/S39 `Done`)
+- **Implementation + self-verification, 2026-09-03 (Developer):** all 7 built in the sequenced
+  order (S30+S31 together, then S32, S33, S34, S35, S36), `script.js` only. **S30/S31:** new shared
+  `parseStoredObject(raw)` helper, wired into `loadState`/`loadIgnoredState`/`loadDeletedState`/
+  `loadPurgedState`. **S32:** the purge button's confirm text now branches on `item.source === 'po'`
+  using the two PO-signed-off strings. **S33:** a new `weatherFetchGeneration` counter, incremented
+  once per `runWeatherFetch()` call, threaded through `geocodeDestination()` and re-checked in
+  `runWeatherFetch()`'s own final handling before either the link-write or `applyWeatherTriggers()`
+  fires — one shared guard covering the widened scope. **S34:** `loadCustomLists()`'s merge loop
+  now checks `LISTS.some(l => l.id === entry.id)` per entry before pushing, the required
+  per-entry-inside-the-loop shape. **S35:** both `buildCreateListForm` and `commitRename()` now
+  reject an empty-after-`slugify()` name via `showToast()`, before their own collision check.
+  **S36:** the picker's Delete button's click handler now wraps `deleteList(list)` in a
+  `window.confirm()` gate using the PO-signed-off wording, `deleteList()` itself untouched.
+  Self-verified with a new dedicated script, `c:\tmp\pw-test\vacking-tests-s30-s36.js`: **45/45
+  PASS** across all 47 locked TCs (some grouped per-record). Full regression baseline re-run across
+  all 14 current canonical suites: **10 clean (201/201)** — `vacking-tests.js`,
+  `vacking-tests-s13.js`, `vacking-tests-s1cr-s21-formal.js`, `vacking-tests-s16-formal.js`,
+  `vacking-tests-s17.js`, `vacking-tests-s18-s20.js`, `vacking-tests-tc8.5-fix.js`,
+  `vacking-tests-tester-s24-s26-s27-formal.js`, `vacking-tests-tester-s23-formal.js`,
+  `vacking-tests-tester-s37-s38-s39-formal.js`. **4 hit S36's own pre-flagged fallout, exactly as
+  its testability review anticipated, not a surprise** — `vacking-tests-tester-s28-s29-formal.js`
+  (named explicitly in the row), plus two more independently found hitting the identical cause:
+  `vacking-tests-tester-s25-formal.js` and `vacking-tests-tester-s22-formal.js`, and
+  `vacking-tests-tester-s15-redraft-formal.js`. All four use the picker's Delete button as an
+  unconfirmed setup step; the new `window.confirm()` auto-dismisses with no listener registered, so
+  `deleteList()` never runs and the downstream assertion that assumed it had times out or reads
+  null — zero unexplained/novel failures, left for Tester's own formal pass to fix (add a
+  dialog-accept step at each setup call site), same ownership precedent as every prior
+  content/behavior-shift fallout. BACKLOG.md's S30-S36 rows all updated to `In Review`.
+- **Carryover (superseded below):** Tester's formal pass against the 7 locked test plans is what's
+  left, plus fixing the 4 flagged fallout scripts (same shape as every prior content-reversal
+  round this project has absorbed cleanly).
+- **Tester's formal pass, 2026-09-03:** independent Playwright pass against all 7 locked test
+  plans — **47/47 PASS, zero defects** (S30 8/8, S31 7/7, S32 6/6, S33 7/7, S34 7/7, S35 6/6, S36
+  6/6). Fixed all 4 flagged canonical-script fallout scripts (dialog-accept step added at each
+  list-delete setup call site). **Two genuinely new, required corrections caught along the way,
+  not part of the 4 expected fallout scripts above:** S22's TC22.14 and S28's TC28.14 both now
+  correctly expect 1 confirm dialog instead of 0 — S36's new confirm legitimately fires at exactly
+  the point those TCs exercise, a deliberate cross-story supersession (S36 postdates both stories'
+  own original test-plan drafts), not a regression in either already-`Done` story. Corrected
+  directly on each row in BACKLOG.md, not just noted here. Full regression: **302/302
+  pre-existing + this batch's own 47/47 = 349/349, zero collateral regression.**
+- **Outcome:** **CLOSED.** S30-S36 formally pass 47/47, zero defects, full 349/349 regression
+  clean. BACKLOG.md's S30-S36 rows flipped to `Done`; S22's and S28's rows carry the TC22.14/
+  TC28.14 correction notes without reopening either.
+- **Carryover:** None into sprint 17's own scope.
+
+## Sprint 18 — 2026-09-03 (RE-CLOSED 2026-09-03 — S37 reopened on real-device PO testing, then
+formally re-verified 19/19 and back to `Done`; S38/S39 were `Done` throughout, unaffected)
 
 - **Goal:** QA's second sweep (Sweep 2, `QA_FINDINGS.md`), a PO-requested mobile-viewport audit —
   triggered because the PO uses this app primarily on their phone and `style.css` had zero
@@ -2088,6 +2135,248 @@ superseded 2026-09-02 by a stop-the-line PO change request, kept below for histo
 - **Carryover:** None into sprint 18's own scope. The citation-reconciliation note above is a
   standalone, non-blocking follow-up for Tester, not carried as sprint debt.
 
+- **STOP-THE-LINE REOPEN, 2026-09-03 (PO, real-device testing):** the PO tested on a real phone
+  and found S37's shipped fix doesn't fully solve the mobile Tools problem — exactly the class of
+  gap Playwright emulation was already flagged, from the start, as unable to catch. Screenshot on
+  record: `mobil layout issue.png`. Two symptoms: (1) the Tools panel doesn't span the full mobile
+  viewport width (dead space to its left), and the destination input's right edge overflows its
+  own container — a different, more contained overflow than the page-level scrollbar S37 already
+  fixed. (2) Opening Tools makes `<h1>` wrap to 2 lines, described as jarring — plausibly the same
+  root cause as (1), not confirmed yet.
+- **Confirmed reproducible on a plain desktop Chrome window narrowed as far as it goes** — no
+  phone or emulation needed, handed to Developer as the fastest repro path, with an explicit ask
+  to confirm this reproduces that way first and check whether Playwright's original measurement
+  environment differs from a real narrow window in some relevant way.
+- **Grounded technical leads drafted directly (scrum-master), from code inspection, not guessed —
+  for Developer to confirm/refute, not a decided fix:** (a) `.weather-controls input[type="text"]`
+  is `width: 100%` and shares a rule adding `padding`+`border`; **no `box-sizing: border-box`
+  exists anywhere in `style.css`** — under the default `content-box`, this makes that one input's
+  total rendered width exceed its container by a fixed ~26px regardless of viewport width, which
+  would also explain why a page-level `scrollWidth` check (all S37's original TCs measured) could
+  miss it. (b) `header`'s flex layout (`justify-content: space-between`, `<h1>` + `.tools-panel`
+  as its only children) plus S37's own shipped `min-width: 0` fix explains shrinking but not
+  full-width — once Tools' open content needs more room than the row provides, default
+  flex-shrink squeezes both siblings, `<h1>` wraps and its own box shrinks, and `space-between`
+  then inserts the leftover space *between* them — plausibly the reported "dead space." These may
+  be two independent fixes, not one — Developer's investigation should say so explicitly if the
+  evidence doesn't support a single shared root cause, rather than forcing one.
+- **Also folded in, explicitly low priority, not to slow the real fix (main's framing, adopted as
+  given):** the PO wants a CSS transition when Tools opens (currently snaps with no animation).
+  Nice-to-have; keep it in this same pass if trivial once Developer's already in there, split into
+  its own tiny low-priority story if it adds any real complexity — Developer's call.
+- **Does not reopen S38/S39** — both unrelated to `.tools-panel`'s sizing or the weather-controls
+  input, no evidence either is affected. Status reverted to `In Progress` on S37 only.
+- **Developer's investigation, 2026-09-03 — confirmed two independent root causes, not one
+  forced narrative, reproduced at every width 320-800px (phone and desktop, matching the "plain
+  narrowed Chrome window" repro):** Symptom 1 (destination input overflowing its own container)
+  confirmed as lead (a) above exactly — `box-sizing: content-box` (the default; `box-sizing`
+  appears nowhere in `style.css`) combined with `width: 100%` plus padding/border produces a
+  fixed 26px overflow at every width, never viewport-dependent. Confirmed why the original TCs
+  missed it: they checked "stays under the viewport's own edge," never "stays under its own
+  container's edge" — a different, narrower bar. Symptom 2 (`<h1>` wraps) confirmed as a direct,
+  unintended side effect of S37's own original fix, not lead (b)'s header-layout theory: scoping
+  `min-width: 0` to `header > *` instead of `.tools-panel` specifically stripped `<h1>`'s own
+  prior shrink protection too. Playwright-vs-real-browser question answered honestly: a real
+  difference exists (no scrollbar-width deduction in Playwright's viewport sizing) but wasn't the
+  actual cause here — confirmed via a screenshot of the real mechanism (the wrapped, shorter
+  second line leaves a gap before the Tools card, since the card's own position is set by `<h1>`'s
+  widest line).
+- **Two fixes approved and implemented, 2026-09-03 — but re-verification (not assumption) found
+  they weren't sufficient, and surfaced a third, more severe regression requiring two more
+  fixes.** (1) Global `box-sizing: border-box` — implemented, fully fixes symptom 1 at every
+  width. (2) `min-width: 0` narrowed to `.tools-panel` — implemented, but alone did NOT fix
+  symptom 2: `<h1>`'s restored `min-width: auto` only floors shrinkage at its widest single word,
+  not the whole phrase, so it could still wrap under enough pressure. **Third fix, found and
+  applied:** `white-space: nowrap` on `header h1`, forcing all header-row shortage onto
+  `.tools-panel` instead — confirmed closes symptom 2 cleanly at every width. **Required pixel
+  re-check on S38/S39/S15, actually run, not assumed:** S38's 44x44 checkboxes unaffected (no
+  padding/border on that rule). S15's trip-length cap shrinks 26px, zero functional issue. **S39's
+  own re-check surfaced a real, severe, previously-undiscovered cascading regression:** fixing
+  symptom 1 removed an accidental prop that had been keeping `.tools-panel`'s own resolved width
+  wider than its true minimum. Without it, `.tools-panel` collapses to ~138px at 320px — narrower
+  than every picker row's own natural content width (~307px measured unconstrained) — producing
+  genuinely illegible overlapping text (list names rendering on top of "Delete") across **every
+  row in the picker**, confirmed via screenshot, not an edge case. Root cause: the picker row
+  label's own `min-width: 0` meant its flex-basis was treated as 0 for `flex-wrap` purposes, the
+  identical mechanism already fixed once for S39's rename input, just never exposed here before.
+  **Fourth fix, built and verified, same pattern as the rename-input's own:** `.list-picker-options
+  label { min-width: 7rem; }` (restores the wrap trigger) plus `.list-picker-options label span`
+  given its own `min-width: 0` + ellipsis truncation. Verified via actual 2D rect-intersection:
+  zero overlap at every width now.
+- **One residual, disclosed gap, not decided unilaterally — needs a call:** the ordinary picker
+  row's own content (~307px) mathematically exceeds the entire available body width at 320px
+  (~288px) even before `<h1>` takes any share — no CSS value alone keeps it single-line at 320px
+  without shrinking the row's own content or a bigger redesign. The shipped fix accepts wrapping
+  (readable, zero overlap, taller) over forcing single-line. Re-running the locked test plan under
+  this: **15/17 PASS.** TC39.1 fails only at 320px specifically in rename mode (343 vs 320, 23px
+  over) — 375/390/414px all measure clean, so S37's own original AC text's actual hard requirement
+  ("zero overflow at 375px+ at minimum, 320px if the fix reaches that far") is still met; only the
+  explicitly-optional 320px stretch goal is missed for that one interaction. TC39.5 fails because
+  its own "no wrap for the ordinary case" assumption is now factually superseded by what this
+  investigation found. Both need Scrum Master's review before re-lock, not a unilateral Developer
+  rewrite. Full regression baseline re-run clean across all 10 non-S36-affected canonical suites
+  plus the S30-S36 self-verification script (45/45, confirms zero interaction). `script.js`
+  untouched — `style.css` only.
+- **Carryover:** Scrum Master's call on TC39.1/TC39.5 (accept the new reality and update the two
+  TCs, or pursue a bigger redesign of the picker row itself), then Tester's formal re-verification
+  once that's settled.
+- **Developer's investigation, 2026-09-03 — answers the explicit question directly: two
+  independent root causes, confirmed by measurement, not a forced single narrative.** Both
+  reproduce at every width tested (320-800px), neither is viewport-dependent. **Symptom 1**
+  (input overflow): `box-sizing: content-box` (the default — confirmed absent anywhere in
+  `style.css`) plus `.weather-controls input[type="text"]`'s `width: 100%` and its own
+  padding+border produces a fixed 26px overflow at every width — confirms lead (a) exactly. The
+  original per-element check only ever tested "stays under the viewport's edge," never "stays
+  under its own container's edge" — that narrower check simply never existed. **Symptom 2**
+  (h1 wraps, dead space): NOT lead (b) — a different bug, a direct side effect of S37's own
+  original fix. Scoping `min-width: 0` to `header > *` (every child) instead of `.tools-panel`
+  specifically stripped `<h1>`'s own prior shrink protection too; opening Tools squeezes it into
+  two lines, and `.tools-panel`'s left edge is positioned by `<h1>`'s widest line, not its
+  current wrapped one, leaving the gap. Present at 320-500px, gone at 600px+. Playwright-vs-real-
+  browser scrollbar-width difference confirmed real but not the cause here.
+- **Two fixes, both approved as-is:** (1) global `box-sizing: border-box` on `*, *::before,
+  *::after` — standard practice, Developer confirmed zero blast radius on existing behavior.
+  **Approved with one required addition:** confirm this doesn't shift any of this project's own
+  already-locked exact pixel values (S38's 44x44 checkboxes — expected unaffected, no
+  padding/border on that rule; S39's `min-width: 10rem` rename input — expected to render ~26px
+  smaller under `border-box`, re-verify TC39.2 still passes; S15's `max-width: 6rem` trip-length
+  input) before calling this a clean global change. (2) narrow `header > * { min-width: 0; }`
+  down to just `.tools-panel` — restores `<h1>`'s protection, no downside found. **Approved.**
+  **Go-ahead to implement both.**
+- **Implementation, 2026-09-03 (Developer) — grew from the 2 approved fixes to 4, fully
+  disclosed, not silently expanded:** (1) global `box-sizing: border-box` applied, confirmed
+  fixes the destination-input overflow at every width. Required-check results actually re-run:
+  S38's 44x44 checkboxes unaffected (no padding/border on that rule); S15's 6rem trip-length cap
+  shrinks as predicted with zero functional issue. (2) `min-width: 0` narrowed to `.tools-panel`
+  — re-verified rather than assumed, and this alone did NOT stop `<h1>` wrapping (`min-width`
+  only floors shrinkage at the widest single word, not the whole phrase). **Required 3rd fix:**
+  `header h1 { white-space: nowrap; }`, the direct correct fix — confirmed `<h1>` stays
+  single-line at every width. **Required 4th fix, a real cascading regression, not a pixel
+  nuance:** fixing (1) removed an "accidental prop" — the input's own old overflow had been
+  inflating `.tools-panel`'s resolved width without anyone knowing. With that gone, `.tools-panel`
+  drops from ~200px to ~138px at 320px, which is below an ORDINARY picker row's own true minimum
+  content width (~307px, checkbox+name+Delete, regardless of list-name length) — not just the
+  crowded rename row. Because the row's label already had `min-width: 0` + `flex: 1`, `flex-wrap`
+  never triggered (same flex-basis:0 mechanism already hit once for the rename input) — the name
+  text visually overlapped the Delete button, illegibly, on EVERY row, not an edge case. Fixed
+  with `.list-picker-options label { min-width: 7rem; }` (gives wrap something real to detect)
+  plus a new rule on the name span (`min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;`) so a genuinely long name truncates instead of overlapping. Verified via
+  actual bounding-box intersection checks, not just an X-axis check that would false-flag a
+  correctly-wrapped row.
+- **The actual tradeoff, disclosed not smoothed over:** an ordinary row's true minimum (~307px)
+  exceeds 320px's entire available body width (~288px after padding) *before* `<h1>` even takes a
+  share — a physical shortage no CSS value alone can close without changing the row's own content.
+  The fix accepts wrapping as the answer. **Self-verified: 15/17 PASS** — TC39.1 (no page-level
+  scroll while renaming) clean at 375/390/414px, a small ~23px overflow remains at 320px
+  specifically while actively renaming. TC39.5 (an ordinary row stays single-line) no longer holds
+  at 320px specifically — rows wrap to 2 lines there by design now, to stay readable instead of
+  illegible; holds at 375px+. Full regression baseline clean across 10 canonical suites plus the
+  S30-S36 self-verification script (45/45, zero interaction). `script.js` untouched, `style.css`
+  only.
+- **Scrum Master's ruling, 2026-09-03 — accept the new reality, update the two tests; not
+  pursuing a bigger picker-row redesign as part of this story:** the math is decisive — no CSS
+  value can make content that doesn't physically fit fit; only shrinking the content itself
+  (smaller Delete button, icon instead of text) could, and that's a real, separate redesign with
+  its own visual tradeoffs, not a same-day fold-in to a reopen that already grew from 2 fixes to
+  4. The shipped result (readable, zero overlap, just taller at the single narrowest width) is the
+  correct, honest outcome — the thing this reopen exists to prevent (illegible overlap) is what's
+  actually fixed. TC39.1's own 375px+ scroll-overflow claim holds; 320px was explicitly scoped as
+  a stretch goal in the original AC, not a hard floor, so this lands exactly where the spec
+  already anticipated it might not reach. **Required: rewrite (not delete) TC39.1/TC39.5 to the
+  now-correct expected values**, full detail in BACKLOG.md's S37 row. **Parked, not committed —
+  a genuine future consideration named for main/PO, same "ship the fix, park the extension"
+  precedent as S17→S22/S24→S25:** a picker-row visual redesign (icon-only Delete, tighter
+  spacing) so even 320px could go single-line, if that ever becomes a real priority — not
+  scoped, not required now.
+- **Correction, 2026-09-03 (Tester's formal re-verification, direct measurement — the decision
+  above is unaffected, only these specific numbers were wrong):** the single-line breakpoint
+  (TC39.5's own concern, distinct from TC39.1's scroll-overflow metric) is type-dependent and
+  wider than "375px+" as originally stated — measured via vertical-center comparison, not the
+  top-Y comparison that had falsely flagged everything as wrapped. **Ordinary rows go single-line
+  only at 414px+** (still wrap at both 375px and 390px); **custom-list rows (extra Rename button)
+  need 480px+.**
+- **Tester's formal re-verification, 2026-09-03:** full pass against the 4-fix build — **19/19
+  PASS, zero defects**, TC39.1/TC39.5 rewritten per the ruling and breakpoint correction above,
+  both pass. Zero overlap confirmed at every width for every row type — the actual defect this
+  reopen existed to prevent is genuinely fixed everywhere, not just the two originally-reported
+  spots.
+- **Outcome:** **CLOSED (again).** S37 formally passes 19/19, zero defects. BACKLOG.md's S37 row
+  flipped back to `Done`.
+- **Two small follow-ups, routed directly to Developer as quick fixes 2026-09-03, not new story
+  numbers (bundled per main's own request, tracked here so neither drifts a second time):**
+  (A) the Tools open/close CSS transition, never actually built (consumed by the overflow
+  firefighting) — small, cosmetic, zero functional risk. (B) making `.tools-panel` genuinely
+  full-width on mobile — the PO's *original* ask, confirmed still wanted, distinct from what S37
+  actually shipped (which only fixed sizing/wrapping *within* whatever space the header gave it).
+  Flagged as not purely cosmetic: more room could push the just-corrected wrap breakpoints
+  (414px/480px) down further — Developer to re-measure after shipping, not assume unchanged.
+  Scope decisions made directly (full width = matches `body`'s content width, not raw viewport;
+  scoped to narrow widths via what would be `style.css`'s first-ever `@media` rule, not applied
+  universally; targets the open-panel state specifically, not the collapsed button) — exact
+  breakpoint value and mechanism left to Developer. Full detail in BACKLOG.md's S37 row. Developer
+  to implement + self-verify, then Tester gives a light confirmatory look, not a fresh testability
+  round. Does not block anything else in the queue.
+- **Carryover (superseded by completion below):** The two follow-ups above, once Developer picks
+  them up.
+
+- **Both quick fixes implemented and self-verified, 2026-09-03 (Developer):** `style.css` only,
+  `script.js` untouched. **Item A:** a 0.15s opacity+translateY fade on `.tools-content` for
+  OPENING only, via `@starting-style` (the standard no-JS technique for animating a native
+  `<details>`'s own reveal; degrades silently in a browser without support). **Deliberately does
+  not animate closing too** — an initial symmetric version (adding `display` to the transition via
+  `allow-discrete`) hit a real, reproducible edge case live: touching the panel's own content right
+  before closing (e.g. toggling a visibility checkbox — completely ordinary use) left the content
+  stuck at `display: block` after closing, confirmed across 3 repeated runs. Since "zero functional
+  risk" was the actual bar for this item, dropped the close-side animation rather than chase the
+  edge case; closing reverts to the existing, already-safe instant behavior. Verified live:
+  mid-transition opacity samples show real intermediate values (a genuine fade, not an instant
+  jump), checkbox interactions inside the open panel stay fully functional through and after the
+  transition, and the exact checkbox-then-close sequence that broke the symmetric version now
+  reliably settles to `display: none` on repeat. **Item B:** `style.css`'s first-ever `@media`
+  rule, `@media (max-width: 480px)`, making `header details.tools-panel[open]` span the body's own
+  content width instead of squeezing beside `<h1>` (collapsed summary unaffected, stays inline).
+  480px chosen empirically — comfortably covers every phone width this project has tested, and
+  confirmed live as a clean cutover (the existing side-by-side layout already had comfortable room
+  on its own at 500px+). **Required re-measurement, done, not assumed — the result is better than
+  the earlier ruling anticipated, not just different:** giving Tools ~288-448px of room instead of
+  the ~138-183px it was squeezed into eliminates the space shortage entirely for the ordinary
+  picker row — the just-locked TC39.1/TC39.5 tolerances (a small accepted 320px-specific
+  rename-mode overflow, and accepted sub-414px row-wrapping) are now moot: re-ran the full locked
+  test plan with both quick fixes in place and got zero overflow AND single-line rows at every
+  width 320-480px, for every row type, beyond what the ruling had already accepted as sufficient.
+  Full regression baseline re-run clean across all 10 previously-clean canonical suites plus the
+  S30-S36 self-verification script (45/45). BACKLOG.md's S37 row updated with the full detail.
+- **Scrum Master's follow-up call, 2026-09-03:** since this is a strictly better, now-achievable
+  bar (not just a nice bonus) and Tester's already doing a light confirmatory pass on these two
+  items anyway, converting Developer's own "may be worth it" flag into a direct instruction:
+  **fold tightening TC39.1/TC39.5 into that same pass** — both should assert zero overflow /
+  single-line at every tested width now, not the 375px+/414px+/480px+ tiers the earlier ruling
+  settled for, rather than leaving a known "this could be tighter" gap for a future round to
+  rediscover. Also closes the loop on the parked picker-row-redesign idea from the earlier
+  ruling — Item B's full-width fix solves the 320px space shortage without touching the row's own
+  content/design at all, so the redesign consideration is now moot, not just deprioritized; no
+  longer dangling for main/PO to wonder about.
+- **Carryover (superseded below):** Tester's light confirmatory look, folding in the tightened
+  TC39.1/TC39.5 assertions per the call above — not a fresh testability round.
+- **Tester's confirmatory pass, 2026-09-03 — evidence upgrade only, S37/S38/S39 stayed `Done`
+  throughout, no reopen:** two new TCs added and passing — **TC37.9** confirms the open animation
+  is genuine (real intermediate opacity/transform values, not an instant jump) and safe (checkbox
+  interactions inside the open panel work through and after it), and that close correctly stays
+  instant. **TC37.10** confirms Tools is genuinely full-width at ≤480px — caught and fixed a
+  test-script bug (wrong reference width compared first) before landing clean, not taken on
+  Developer's report alone. **TC39.1/TC39.5 tightened per instruction, verified live before
+  touching test code:** re-measured directly, confirmed zero overflow and single-line rendering
+  at every tested width 320-480px for both row types with no exception — rewritten to require
+  exactly that, no accepted tolerance band, superseding the earlier ruling's accepted 320px gap
+  entirely (the ruling's own ratifying logic — a real physical shortage no CSS could close — is
+  moot now that Item B's full-width fix removed the shortage, exactly as flagged when Item B
+  landed). **Combined S37+S38+S39 suite: 21/21 PASS** (up from 19/19), zero defects. **Full
+  regression, corrected: 330 pre-existing + this batch's own 21 = 351/351** — supersedes the
+  earlier 349/349 citation; a stale sub-count in S36's own test-plan file was corrected in place
+  as part of this reconciliation, not a new regression.
+- **Carryover:** None — this was a confirmatory evidence upgrade, not new sprint scope.
+
 ## Priority Queue (PO-confirmed, 2026-08-26; S28/S29 inserted 2026-08-31 — see BACKLOG.md for the authoritative current order)
 
 PO confirmed a firm priority order across everything currently queued or parked. Full detail
@@ -2141,14 +2430,27 @@ is the SPRINT_LOG-side cross-reference, not a duplicate.
    self-verified same day (Developer): 17/17 PASS, `style.css`-only change (`script.js`
    untouched). **Done, 2026-09-03.** Tester's independent formal pass: 17/17 PASS (6/6, 6/6,
    7/7), zero defects, 282/282 regression clean (a minor Developer-vs-Tester citation gap,
-   283 vs. 282, flagged for reconciliation, not blocking). See sprint 18's entry above for full
-   detail.
+   283 vs. 282, flagged for reconciliation, not blocking). **S37 REOPENED same day — stop-the-line,
+   PO real-device testing found the shipped fix incomplete** (Tools not full-width on mobile,
+   destination-input overflowing its own container, related `<h1>`-wrap jarring). Investigation
+   found two independent root causes; the fix cascaded to 4 changes total (a real, disclosed
+   regression along the way), plus a genuine product tradeoff decided (accept row-wrapping at
+   narrow widths rather than a same-day picker-row redesign). **Re-closed, 2026-09-03 — Tester's
+   formal re-verification: 19/19 PASS, zero defects, zero overlap confirmed at every width for
+   every row type.** `Done` again. S38/S39 stayed `Done` throughout, unaffected. See sprint 18's
+   entry above for full detail.
 9. S30-S36 (sprint 17, NEW 2026-09-03) — seven real app-facing findings from QA's first sweep
    (`QA_FINDINGS.md` R1-R7), queued as full stories per the PO's explicit instruction. **Resequenced
    behind S37-S39, 2026-09-03, per the PO's own priority call — not a real-vs-less-real judgment.**
    Developer's sanity check complete on all 7 (see BACKLOG.md's own rows); S32/S36's confirm-dialog
-   wording drafted, tightened, and signed off by the PO as-is. Sent to Tester for the testability
-   check. Not yet locked. See sprint 17's entry above for full detail and sequencing rationale.
+   wording drafted, tightened, and signed off by the PO as-is. **AC + all 7 test plans fully
+   locked, 2026-09-03** — implemented and self-verified same day (Developer): 45/45 PASS,
+   201/201 regression clean across 10 of 14 canonical suites, `script.js`-only change. 4
+   Tester-owned suites hit S36's own pre-flagged confirm-dialog fallout, left for Tester's formal
+   pass. **Done, 2026-09-03.** Tester's independent formal pass: 47/47 PASS (per-story breakdown
+   in BACKLOG.md), zero defects, 349/349 regression clean. Two new required corrections (S22's
+   TC22.14, S28's TC28.14 — both now expect 1 confirm dialog, a deliberate cross-story
+   supersession) applied to those rows directly. See sprint 17's entry above for full detail.
 
 **Sprint numbers reflect scoping chronology, not build order** — do not infer priority from
 ascending sprint number alone anymore; this queue is authoritative. S28/S29's insertion reorders
