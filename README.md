@@ -42,7 +42,6 @@ I acted as **Product Owner** for a team of Claude agents, each with a defined ro
 - [`TEAM_LOG.md`](TEAM_LOG.md): a running record of how the agents actually worked together, including what went wrong
 - [`status.html`](status.html): a live team status console
 - [`process-diagram.html`](process-diagram.html): how work flows between roles
-**What I learned:** [YOUR WORDS, 1 to 3 sentences. The logs record real problems: agents that couldn't address each other, a story reopened after I tested on a real phone, status pages drifting out of sync with the backlog. Pick the lesson that matters most to you.]
  
 ## Run it locally
  
